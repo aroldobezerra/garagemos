@@ -409,6 +409,9 @@ async function handleOrders(ctx: AuthContext, request: Request, rest: string[]) 
         .eq("id", parsedOrderId);
     }
     const [members, sectors] = await Promise.all([membersFor(ctx), optionsFor(ctx)]);
+    if (input.itemId) {
+      return ok(toBudgetItem(assertFound(data?.[0]), members, sectors));
+    }
     return ok((data ?? []).map((item) => toBudgetItem(item, members, sectors)));
   }
 
@@ -853,11 +856,14 @@ async function handleTeam(ctx: AuthContext) {
 async function dispatch(request: Request, segments: string[]) {
   const [resource, ...rest] = segments;
   if (!resource) throw new HttpError(404, "Rota não encontrada.");
+
+  // /me precisa funcionar antes de existir membership: é ele que conclui o onboarding
+  // quando o projeto exige confirmação de e-mail.
+  if (resource === "me") return handleMe(request);
+
   const ctx = await requireMember();
 
   switch (resource) {
-    case "me":
-      return handleMe(request);
     case "settings": {
       if (rest[0] === "options") return handleOptions(ctx, request, rest.slice(1));
       if (rest[0] === "team" && request.method === "GET") return handleTeam(ctx);
