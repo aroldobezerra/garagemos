@@ -65,7 +65,7 @@ export default function EntrarPage() {
           </p>
         ) : null}
 
-        <form id={FORM_ID} className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <form id={FORM_ID} className="grid gap-4" method="post" onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <InputField
             label="E-mail"
             type="email"

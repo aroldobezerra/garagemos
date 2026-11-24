@@ -1,0 +1,125 @@
+# Plano de testes do clone
+
+Escopo: somente o clone local. Nenhum teste, fuzz ou carga é executado contra o sistema original.
+Fonte dos fluxos: `replica/recon.md`. Modo testado: demo (`NEXT_PUBLIC_USE_API=false`).
+
+## Casos transversais
+
+Aplicáveis a todos os fluxos quando fizer sentido:
+
+| ID | Caso |
+| --- | --- |
+| E-01 | Campo obrigatório vazio |
+| E-02 | Texto muito longo (500 caracteres) |
+| E-03 | Emoji e acentos |
+| E-04 | Duas abas no mesmo registro |
+| E-05 | Duplo clique no botão de enviar |
+| E-06 | Voltar no meio do fluxo |
+| E-07 | Recarregar no meio do fluxo |
+| E-08 | Rede lenta / resposta atrasada |
+| E-09 | Offline |
+| E-10 | Sessão expirada |
+| E-11 | Dados de outro usuário invisíveis |
+| E-12 | Fuso horário e horário de verão |
+| E-13 | Largura de celular (390 px) |
+| E-14 | Navegação somente por teclado |
+| E-15 | Rótulos para leitor de tela |
+
+Regras automáticas em toda spec: falhar em erro de console, erro de runtime, resposta 5xx e
+violação axe na tela principal do fluxo.
+
+## F01 — Criar conta e vincular oficina
+
+- **F01-H1** (auto): preencher nome da oficina, e-mail, telefone, CPF/CNPJ e senha; enviar; cair no dashboard com a oficina criada.
+- **F01-H2** (manual): entrar com a conta recém-criada.
+- **F01-E1** (auto): e-mail inválido mostra erro e não cria conta.
+- **F01-E2** (manual): senha curta, documento inválido, aba dupla no cadastro, recarregar após enviar.
+- **F01-N1** (manual): senha errada no login; e-mail ainda não confirmado quando o projeto exigir confirmação.
+
+## F02 — Ciclo central
+
+- **F02-H1** (auto): login → abrir OS → selecionar cliente/veículo → adicionar item de R$ 240,00 → aprovar → registrar envio → recarregar e confirmar persistência.
+- **F02-E1** (auto): subtotal reflete quantidade × valor unitário.
+- **F02-E2** (manual): OS sem cliente/veículo, cliente sem e-mail, item com valor zero, acentos na descrição.
+- **F02-E3** (manual): recarregar após adicionar item e após aprovar; voltar ao painel no meio do fluxo.
+- **F02-N1** (manual): item pendente não deve ser enviado ao cliente no backend real; excluir item após aprovação.
+
+## F03 — Buscar O.S. rapidamente
+
+- **F03-H1** (auto): login → buscar `0402` → ver OS-0402.
+- **F03-H2** (auto): buscar por placa conhecida do seed → ver a OS correspondente.
+- **F03-E1** (manual): busca vazia, termo longo, emoji, busca por situação/localização/responsável e paginação.
+- **F03-N1** (auto): termo inexistente mostra estado vazio.
+
+## F04 — Agendar e lembrar o cliente
+
+- **F04-H1** (manual): criar agendamento com e-mail e alerta; confirmar que aparece na agenda.
+- **F04-E1** (manual): sem alerta, sem e-mail, horário passado, conflito de horário, fuso horário.
+- **F04-N1** (manual): e-mail inválido; crédito de SMS insuficiente no provedor real.
+- Estado: tela de criação ainda não existe no clone; coberto por plano manual.
+
+## F05 — Solicitar peça e mover na Kanban
+
+- **F05-H1** (auto): abrir OS → registrar peça com quantidade, fornecedor e previsão → avançar status para recebida.
+- **F05-E1** (manual): quantidade zero, previsão passada, peça parcial, texto longo.
+- **F05-N1** (manual): excluir peça já recebida; envio por e-mail sem provedor configurado.
+- Kanban com arrastar cartões permanece fora do automático.
+
+## F06 — Inspeção com checklist e fotos
+
+- **F06-H1** (manual): aplicar checklist na OS, salvar respostas, anexar foto e conferir no painel.
+- **F06-E1** (manual): checklist parcial, foto acima do limite, imagem inválida, câmera indisponível.
+- **F06-N1** (manual): remover foto, arquivo corrompido.
+- Estado: respostas e upload existem no backend, mas o editor de modelos e a impressão não.
+
+## F07 — Fechar o dia e analisar resultado
+
+- **F07-H1** (manual): lançar conta, baixar, conferir indicador no relatório.
+- **F07-E1** (manual): conta vencida, valor negativo, período sem dados, apenas contas quitadas.
+- **F07-N1** (manual): baixar conta já paga.
+- Estado: DRE e caixa são rotas reservadas; não há teste automatizado.
+
+## F08 — Recepcionar pela placa
+
+- **F08-H1** (manual): digitar placa → usar veículo encontrado → abrir OS.
+- **F08-E1** (manual): placa ilegível, placa digitada manualmente, veículo não encontrado.
+- Estado: leitura de placa depende de provedor externo; fora do slice central.
+
+## F09 — Negociar e parcelar a O.S.
+
+- **F09-H1** (auto): abrir OS com item de R$ 240,00 → desconto de 10% → ver R$ 216,00 e 2 parcelas registradas.
+- **F09-E1** (manual): desconto 100%, juros, 36 parcelas, aplicação em duas abas.
+- **F09-N1** (auto): desconto maior que 100 é rejeitado pelo formulário; parcelas fora da faixa também.
+- **F09-N2** (manual): pagamento recusado no Stripe test mode (`4000 0000 0000 0002`).
+
+## F10 — Enviar orçamento simples antes da O.S.
+
+- **F10-H1** (manual): criar orçamento simples, adicionar itens, enviar e converter em OS.
+- **F10-E1** (manual): validade de 10 dias, veículo sem placa, cliente sem e-mail.
+- **F10-N1** (manual): orçamento vencido ou sem itens.
+- Estado: rotas reservadas; não há teste automatizado.
+
+## Cobertura automatizada
+
+| Fluxo | Spec | Status |
+| --- | --- | --- |
+| F01 | `e2e/f01-signup.spec.ts` | 2 testes aprovados |
+| F02 | `e2e/f02-core-loop.spec.ts` | 2 testes aprovados |
+| F03 | `e2e/f03-search.spec.ts` | 3 testes aprovados |
+| F05 | `e2e/f05-parts.spec.ts` | 1 teste aprovado |
+| F09 | `e2e/f09-negotiation.spec.ts` | 2 testes aprovados |
+| F04, F06, F07, F08, F10 | — | manual / fora do slice |
+
+## Execução
+
+```bash
+npm run test:e2e
+```
+
+O script compila a aplicação antes de testar e o Playwright sobe `next start` na porta 3100 com
+`NEXT_PUBLIC_USE_API=false`. Cada spec usa `channel: chrome`, falha em erro de console/runtime,
+resposta 5xx e violação axe, e espera a hidratação antes de interagir. Em CI, instale o Chrome ou
+troque o `channel` por `chromium` após `npx playwright install chromium`.
+
+Resultado da rodada final: 10/10 testes aprovados em aproximadamente 2,5 minutos, com build de
+produção e 39 páginas geradas. Bug encontrado e corrigido: `replica/bugs.md`.

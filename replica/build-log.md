@@ -72,8 +72,16 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - `npm run typecheck`: passou. `npm run build`: passou com 14 rotas de API e middleware.
 - Validação ponta a ponta com Supabase/Stripe/Resend ficou pendente: nenhuma chave foi fornecida.
 
+## Rodada 5 — testes end-to-end do clone
+
+- `playwright.config.ts` usa build de produção, `next start` na porta 3100, `channel: chrome`, modo demo e timeout de 90 s por teste.
+- Helpers compartilhados esperam a hidratação do React, vigiam console/pageerror/5xx e rodam axe na tela principal de cada spec.
+- Specs de F01 (cadastro e e-mail inválido), F02 (ciclo central e subtotal), F03 (busca por número, placa e termo inexistente), F05 (peça recebida) e F09 (desconto/parcelas e desconto inválido).
+- `app/icon.svg` criado para eliminar o 404 de favicon; formulários de `/comecar` e `/entrar` com `method="post"` para evitar vazamento da senha na URL em clique pré-hidratação.
+- `npm run typecheck`: passou. `npm run test:e2e`: 10/10 testes aprovados após build de produção (39 páginas).
+- Detalhes em `replica/test-plan.md`; achados e correções em `replica/bugs.md`.
+
 ## Próximas fases
 
 - Preencher `.env.local` com as próprias chaves e validar o modo API em test mode.
-- `/replica-test`: cobrir fluxos e rotas com testes automatizados.
 - Antes de comercializar: confirmar os termos de uso do sistema original e concluir `/replica-brand`.
