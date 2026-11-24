@@ -54,11 +54,8 @@ function flatten(obj, prefix = "") {
   return out;
 }
 
-function main() {
-  const file = process.argv[2] || "tokens.json";
-  const tokens = JSON.parse(fs.readFileSync(file, "utf8"));
-  const cols = flatten(tokens.color || tokens.colors || tokens.colour || {});
-  const pairs = tokens.pairs || [];
+function report(file, label, palette, pairs) {
+  const cols = flatten(palette);
   const rows = pairs.map((p) => {
     const [fg, bg, sizeRaw = "normal"] = p;
     const size = NEEDS[sizeRaw] ? sizeRaw : "normal";
@@ -84,17 +81,31 @@ function main() {
     return `  ${grade.padEnd(5)} ${String(r.ratio).padStart(5)}:1  ${r.fg.padEnd(24)} on ${r.bg.padEnd(20)}${suffix}`;
   });
   const fails = rows.filter((r) => r.error || !r.aa).length;
-  const report = [
-    `Contrast report — ${path.basename(file)} (WCAG 2.2)`,
+  const title = label ? `${path.basename(file)} — ${label}` : path.basename(file);
+  const text = [
+    `Contrast report — ${title} (WCAG 2.2)`,
     ...lines,
     "",
     `  ${rows.length} pairs, ${fails} failing AA`,
     "",
   ].join("\n");
 
-  const outFile = path.join(path.dirname(file), "contrast-report.txt");
-  fs.writeFileSync(outFile, report, "utf8");
-  console.log(report);
+  const outFile = path.join(
+    path.dirname(file),
+    label ? `contrast-${label}-report.txt` : "contrast-report.txt",
+  );
+  fs.writeFileSync(outFile, text, "utf8");
+  console.log(text);
+  return fails;
+}
+
+function main() {
+  const file = process.argv[2] || "tokens.json";
+  const tokens = JSON.parse(fs.readFileSync(file, "utf8"));
+  let fails = report(file, "", tokens.color || tokens.colors || tokens.colour || {}, tokens.pairs || []);
+  if (tokens.colorDark) {
+    fails += report(file, "dark", tokens.colorDark, tokens.pairsDark || tokens.pairs || []);
+  }
   process.exit(fails ? 1 : 0);
 }
 

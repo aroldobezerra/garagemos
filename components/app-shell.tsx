@@ -18,6 +18,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 import { useData } from "./data-provider";
 import { Button } from "./ui/button";
 import { cn, initials } from "@/lib/format";
@@ -70,6 +71,22 @@ const nav = [
   },
 ];
 
+const navLabels: Record<string, string> = {
+  D01: "Painel",
+  S18: "Agenda",
+  S17: "Quadro",
+  S04: "Clientes",
+  S06: "Veículos",
+  S09: "Ordens",
+  S10: "Nova OS",
+  S20: "Serviços",
+  S21: "Produtos",
+  S24: "Contas",
+  S25: "Caixa",
+  S28: "Relatórios",
+  S29: "Ajustes",
+};
+
 function href(id: string, fallback = "#"): string {
   return SCREENS.find((screen) => screen.id === id)?.path ?? fallback;
 }
@@ -121,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
 
-        <Link href="/dashboard" className="text-base font-bold text-text">
+        <Link href="/dashboard" className="text-base font-bold text-text lg:hidden">
           Gestão de Oficina
         </Link>
 
@@ -150,6 +167,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Plus aria-hidden="true" />
           Nova ordem
         </Button>
+
+        <ThemeToggle />
 
         <div className="hidden items-center gap-2 border-l border-border pl-4 sm:flex">
           <span
@@ -183,19 +202,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside
         id="menu-principal"
         className={cn(
-          "fixed bottom-0 left-0 top-header z-40 w-sidebar overflow-y-auto border-r border-border bg-surface px-4 py-6 transition-transform duration-base ease-brand",
+          "fixed bottom-0 left-0 top-header z-40 flex w-sidebar flex-col overflow-y-auto border-r border-border bg-surface py-4 transition-transform duration-base ease-brand",
           open ? "translate-x-0" : "-translate-x-full",
           "lg:translate-x-0",
         )}
       >
-        <nav aria-label="Principal" className="grid gap-6">
+        <Link
+          href="/dashboard"
+          onClick={() => setOpen(false)}
+          className="hidden h-header shrink-0 items-center border-b border-border px-3 text-sm font-bold text-text lg:flex"
+        >
+          Gestão de Oficina
+        </Link>
+        <nav aria-label="Principal" className="grid gap-4 px-2 py-4">
           {nav.map((group) => (
             <div key={group.label} className="grid gap-1">
-              <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</p>
+              <p className="truncate px-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                {group.label}
+              </p>
               {group.items.map(({ id, icon: Icon }) => {
                 const target = href(id);
                 const active = pathname === target || (target !== "/dashboard" && pathname.startsWith(`${target}/`));
-                const label = SCREENS.find((screen) => screen.id === id)?.title ?? id;
+                const label = navLabels[id] ?? SCREENS.find((screen) => screen.id === id)?.title ?? id;
                 return (
                   <Link
                     key={id}
@@ -203,19 +231,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex h-row items-center gap-3 rounded-sm px-3 text-sm",
-                      active ? "bg-accent-surface font-semibold text-accent" : "text-muted hover:bg-surface-muted hover:text-text",
+                      "flex h-row items-center gap-2 rounded-sm border-l-2 border-transparent px-2 text-xs",
+                      active
+                        ? "border-accent bg-accent-surface font-semibold text-accent"
+                        : "text-muted hover:bg-surface-muted hover:text-text",
                     )}
                   >
-                    <Icon aria-hidden="true" />
-                    {label}
+                    <Icon aria-hidden="true" className="h-input-sm w-input-sm shrink-0" />
+                    <span className="truncate">{label}</span>
                   </Link>
                 );
               })}
             </div>
           ))}
         </nav>
-        <p className="mt-8 px-3 text-xs text-muted">{session.org.name}</p>
+        <p className="mt-auto truncate border-t border-border px-4 py-4 text-xs text-muted">{session.org.name}</p>
       </aside>
 
       <main id="conteudo" className="px-4 pb-12 pt-header lg:pl-sidebar">

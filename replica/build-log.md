@@ -74,12 +74,23 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 
 ## Rodada 5 — testes end-to-end do clone
 
-- `playwright.config.ts` usa build de produção, `next start` na porta 3100, `channel: chrome`, modo demo e timeout de 90 s por teste.
+- `playwright.config.ts` usa build de produção, `next start` na porta 3101, `channel: chrome`, modo demo e timeout de 90 s por teste.
 - Helpers compartilhados esperam a hidratação do React, vigiam console/pageerror/5xx e rodam axe na tela principal de cada spec.
 - Specs de F01 (cadastro e e-mail inválido), F02 (ciclo central e subtotal), F03 (busca por número, placa e termo inexistente), F05 (peça recebida) e F09 (desconto/parcelas e desconto inválido).
 - `app/icon.svg` criado para eliminar o 404 de favicon; formulários de `/comecar` e `/entrar` com `method="post"` para evitar vazamento da senha na URL em clique pré-hidratação.
 - `npm run typecheck`: passou. `npm run test:e2e`: 10/10 testes aprovados após build de produção (39 páginas).
 - Detalhes em `replica/test-plan.md`; achados e correções em `replica/bugs.md`.
+
+## Rodada 6 — layout compacto e tema escuro
+
+- Porta de teste local trocada de 3100 para 3101 em `playwright.config.ts` e documentação; dev continua na porta padrão 3000.
+- Sidebar reduzida de 240 para 176 px em `tokens.json`, `tokens.css` e `globals.css`; rótulos curtos por item, marcador de item ativo e nome da oficina no rodapé.
+- Tema claro permanece padrão em `:root`; tema escuro vive em `[data-theme="dark"]` com as mesmas classes semânticas, aplicado por `components/theme-toggle.tsx` e lido por script inline antes da pintura.
+- Preferência salva em `localStorage` com chave própria; nenhuma integração com o sistema original.
+- `contrast.mjs` agora valida as duas paletas: 24 pares claros e 25 escuros, 0 falhas AA.
+- Nova spec `e2e/f11-theme.spec.ts`: alternância, persistência após recarga, axe, zero erros, sidebar < 200 px e sem overflow horizontal.
+- `npm run typecheck`: passou. `npm run test:e2e`: 11/11 testes aprovados na porta 3101.
+- Matriz `replica/features.csv` e sistema de tokens em `replica/design/` atualizados.
 
 ## Próximas fases
 

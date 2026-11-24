@@ -1,0 +1,28 @@
+Contrast report — tokens.json — dark (WCAG 2.2)
+  AAA   17.19:1  text                     on bg                  
+  AAA   15.54:1  text                     on surface             
+  AAA   12.79:1  text                     on accent-surface      
+  AAA    13.9:1  text                     on danger-surface      
+  AAA    11.5:1  text                     on success-surface     
+  AAA   12.61:1  text                     on warning-surface     
+  AAA   13.67:1  text                     on surface-muted       
+  AAA    9.17:1  text-muted               on bg                  
+  AAA    8.29:1  text-muted               on surface             
+  AAA    7.29:1  text-muted               on surface-muted       
+  AAA    7.57:1  on-accent                on accent              
+  AAA    8.25:1  on-accent                on danger              
+  AAA   12.25:1  on-accent                on success             
+  AAA   10.66:1  on-accent                on warning             
+  AAA    7.57:1  accent                   on bg                  
+  AA     6.84:1  accent                   on surface             
+  AAA    8.25:1  danger                   on bg                  
+  AAA    7.46:1  danger                   on surface             
+  AAA   12.25:1  success                  on bg                  
+  AAA   11.08:1  success                  on surface             
+  AAA   10.66:1  warning                  on bg                  
+  AAA    9.64:1  warning                  on surface             
+  PASS   5.39:1  border-input             on bg                   ui
+  PASS   4.87:1  border-input             on surface              ui
+  PASS   3.24:1  border                   on surface              ui
+
+  25 pairs, 0 failing AA

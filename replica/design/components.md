@@ -175,6 +175,8 @@ Skeleton / Empty state (adição ao sistema)
 ## Verificação do sistema
 
 - `tokens.json` → `tokens.css` → `tailwind.config.ts`: uma única fonte de valores; nenhum componente usa hex direto.
-- `contrast.mjs` (porta Node do `contrast.py`, porque Python não está instalado nesta máquina): **24 pares, 0 falhas AA**. Relatório em `contrast-report.txt`.
+- Tema claro padrão em `:root`; tema escuro em `[data-theme="dark"]`, aplicado pelo alternador manual e lido antes da pintura. As classes semânticas não mudam: só os valores das variáveis.
+- Navegação compacta: `--layout-sidebar` passou de 240 para 176, com rótulos curtos por item, marcador de item ativo e nome da oficina no rodapé.
+- `contrast.mjs` (porta Node do `contrast.py`, porque Python não está instalado nesta máquina): **24 pares claros e 25 escuros, 0 falhas AA**. Relatórios em `contrast-report.txt` e `contrast-dark-report.txt`.
 - `preview.html`: primitivos construídos e isolados, com 25 botões, 21 campos, 1 tabela editável, 1 dialog e estados de foco/erro/carregamento/vazio. Auditoria DOM: 0 campos sem rótulo, 0 botões sem nome acessível, sem overflow horizontal.
 - Screenshot de referência do sistema: `preview.png` (somente para comparação; não entra no produto).

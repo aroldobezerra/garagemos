@@ -67,3 +67,5 @@ Indicadores em uma tela,reports,could,yes,yes,S28 - cartoes alimentados pela RPC
 Balanco - balancete - ticket medio - hora trabalhada,reports,could,yes,no,S28 - demandas de negocio maiores
 Transferencias entre contas,billing,could,yes,no,S24 - sem operacao de transferencia
 App mobile Android/iOS,platform,could,yes,no,Referencia da App Store - web responsiva primeiro
+Sidebar compacta com nav por secoes,interface,could,no,yes,Nova no clone - icones e rotulos curtos com item ativo marcado
+Tema escuro com alternador manual,interface,could,no,yes,Nova no clone - claro permanece padrao e preferencia salva no navegador

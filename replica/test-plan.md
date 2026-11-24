@@ -99,6 +99,12 @@ violação axe na tela principal do fluxo.
 - **F10-N1** (manual): orçamento vencido ou sem itens.
 - Estado: rotas reservadas; não há teste automatizado.
 
+## F11 — Tema escuro e layout compacto
+
+- **F11-H1** (auto): login → alternar para escuro → recarregar e confirmar preferência → voltar ao claro; axe sem violações e zero erros de console/runtime.
+- **F11-E1** (manual): navegação por teclado no alternador, armazenamento bloqueado, dispositivo com `prefers-color-scheme` diferente e menu mobile com a barra compacta.
+- Estado: sidebar compacta com rótulos curtos e item ativo marcado; o tema claro continua como padrão.
+
 ## Cobertura automatizada
 
 | Fluxo | Spec | Status |
@@ -108,6 +114,7 @@ violação axe na tela principal do fluxo.
 | F03 | `e2e/f03-search.spec.ts` | 3 testes aprovados |
 | F05 | `e2e/f05-parts.spec.ts` | 1 teste aprovado |
 | F09 | `e2e/f09-negotiation.spec.ts` | 2 testes aprovados |
+| F11 | `e2e/f11-theme.spec.ts` | implementado |
 | F04, F06, F07, F08, F10 | — | manual / fora do slice |
 
 ## Execução
@@ -116,10 +123,11 @@ violação axe na tela principal do fluxo.
 npm run test:e2e
 ```
 
-O script compila a aplicação antes de testar e o Playwright sobe `next start` na porta 3100 com
+O script compila a aplicação antes de testar e o Playwright sobe `next start` na porta 3101 com
 `NEXT_PUBLIC_USE_API=false`. Cada spec usa `channel: chrome`, falha em erro de console/runtime,
 resposta 5xx e violação axe, e espera a hidratação antes de interagir. Em CI, instale o Chrome ou
 troque o `channel` por `chromium` após `npx playwright install chromium`.
 
-Resultado da rodada final: 10/10 testes aprovados em aproximadamente 2,5 minutos, com build de
-produção e 39 páginas geradas. Bug encontrado e corrigido: `replica/bugs.md`.
+Resultado da rodada final: 11/11 testes aprovados em aproximadamente 2,6 minutos, com build de
+produção e 39 páginas gerados. O teste F11 também confirma sidebar abaixo de 200 px e ausência de
+overflow horizontal nos dois temas. Bugs encontrados e corrigidos: `replica/bugs.md`.

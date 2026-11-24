@@ -9,7 +9,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: "http://localhost:3101",
     channel: "chrome",
     viewport: { width: 1440, height: 900 },
     navigationTimeout: 60_000,
@@ -17,8 +17,8 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "npm run start -- -p 3100",
-    url: "http://localhost:3100",
+    command: "npm run start -- -p 3101",
+    url: "http://localhost:3101",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: { NEXT_PUBLIC_USE_API: "false" },
