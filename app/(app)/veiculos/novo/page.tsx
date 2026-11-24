@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useData } from "@/components/data-provider";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField, TextareaField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/layout";
+import { modelsForBrand, vehicleBrands } from "@/lib/vehicle-catalog";
 import type { Client } from "@/lib/types";
 
 const FORM_ID = "veiculo-form";
@@ -57,6 +58,8 @@ export default function NovoVeiculoPage() {
   });
   const { errors, isSubmitting } = form.formState;
   const { setValue } = form;
+  const brand = useWatch({ control: form.control, name: "brand" });
+  const models = modelsForBrand(brand);
 
   useEffect(() => {
     store.listClients().then((value) => {
@@ -111,9 +114,33 @@ export default function NovoVeiculoPage() {
             <input type="hidden" {...form.register("clientId")} />
           </div>
 
-          <InputField label="Placa" placeholder="ABC1D23" error={errors.plate?.message} {...form.register("plate")} />
-          <InputField label="Marca" error={errors.brand?.message} {...form.register("brand")} />
-          <InputField label="Modelo" error={errors.model?.message} {...form.register("model")} />
+          <InputField
+            label="Placa"
+            placeholder="ABC1D23"
+            error={errors.plate?.message}
+            {...form.register("plate")}
+          />
+          <InputField
+            label="Marca"
+            list="montadoras"
+            placeholder="Comece a digitar ou informe outra marca"
+            error={errors.brand?.message}
+            {...form.register("brand")}
+          />
+          <datalist id="montadoras">
+            {vehicleBrands.map((item) => <option key={item.name} value={item.name} />)}
+          </datalist>
+          <InputField
+            label="Modelo"
+            list="modelos-marca"
+            placeholder={models.length ? "Escolha ou digite o modelo" : "Informe o modelo"}
+            hint={models.length ? "Sugestões para a marca escolhida." : "Digite a marca para ver sugestões."}
+            error={errors.model?.message}
+            {...form.register("model")}
+          />
+          <datalist id="modelos-marca">
+            {models.map((model) => <option key={model} value={model} />)}
+          </datalist>
           <InputField label="Ano de fabricação" inputMode="numeric" error={errors.yearFactory?.message} {...form.register("yearFactory")} />
           <InputField label="Ano do modelo" inputMode="numeric" error={errors.yearModel?.message} {...form.register("yearModel")} />
           <InputField label="Versão" error={errors.version?.message} {...form.register("version")} />
