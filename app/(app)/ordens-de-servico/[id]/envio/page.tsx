@@ -34,7 +34,8 @@ export default function EnvioOrdemPage() {
   const [sends, setSends] = useState<OrderSend[]>([]);
   const [loading, setLoading] = useState(true);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
-  const { errors, formState, setValue, reset } = form;
+  const { formState, setValue, reset } = form;
+  const { errors } = formState;
 
   useEffect(() => {
     let active = true;

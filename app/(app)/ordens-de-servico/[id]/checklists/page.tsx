@@ -64,7 +64,10 @@ export default function ChecklistsOrdemPage() {
   }, [store, revision, id, reset]);
 
   async function save(values: Values) {
-    await store.saveChecklistAnswers(id, values.answers);
+    await store.saveChecklistAnswers(
+      id,
+      values.answers.map((answer) => ({ ...answer, template: TEMPLATE })),
+    );
     setSavedAt(new Date().toISOString());
     refresh();
   }

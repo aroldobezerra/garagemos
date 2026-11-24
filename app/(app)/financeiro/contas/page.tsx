@@ -29,7 +29,8 @@ export default function ContasPage() {
   const [accounts, setAccounts] = useState<FinancialAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
-  const { errors, formState, reset } = form;
+  const { formState, reset } = form;
+  const { errors } = formState;
 
   useEffect(() => {
     let active = true;

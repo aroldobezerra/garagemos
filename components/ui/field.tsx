@@ -22,7 +22,7 @@ function FieldShell({ id, label, hint, error, className, children }: FieldShellP
       <label htmlFor={id} className="text-xs font-semibold text-text">
         {label}
       </label>
-      {React.cloneElement(children as React.ReactElement, {
+      {React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
         id,
         "aria-invalid": error ? true : undefined,
         "aria-describedby": describedBy,

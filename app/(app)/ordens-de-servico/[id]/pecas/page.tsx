@@ -16,7 +16,10 @@ import type { PartRequest, PartStatus } from "@/lib/types";
 
 const schema = z.object({
   description: z.string().min(2, "Descreva a peça solicitada."),
-  quantity: z.union([z.literal(""), z.coerce.number().int().positive("Use um número maior que zero.")]).refine((v) => v !== "", "Informe a quantidade."),
+  quantity: z.string().refine(
+    (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+    "Informe uma quantidade maior que zero.",
+  ),
   supplier: z.string(),
   expectedAt: z.string().min(1, "Informe a previsão de chegada."),
 });

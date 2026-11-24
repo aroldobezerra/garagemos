@@ -27,7 +27,8 @@ export function CatalogScreen({ kind }: { kind: CatalogKind }) {
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
-  const { errors, formState, reset } = form;
+  const { formState, reset } = form;
+  const { errors } = formState;
 
   useEffect(() => {
     let active = true;

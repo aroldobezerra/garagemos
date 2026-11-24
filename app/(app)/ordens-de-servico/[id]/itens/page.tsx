@@ -19,7 +19,10 @@ const NEW_FORM_ID = "novo-item-form";
 const NEG_FORM_ID = "negociacao-form";
 
 const newItemSchema = z.object({
-  quantity: z.union([z.literal(""), z.coerce.number().int().positive("Use um número maior que zero.")]).refine((v) => v !== "", "Informe a quantidade."),
+  quantity: z.string().refine(
+    (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+    "Informe uma quantidade maior que zero.",
+  ),
   description: z.string().min(2, "Descreva o serviço ou produto."),
   responsible: z.string().min(1, "Escolha o responsável."),
   sector: z.string().min(1, "Escolha o setor."),
@@ -41,11 +44,19 @@ const itemsSchema = z.object({
 });
 type ItemsForm = z.infer<typeof itemsSchema>;
 
+const percent = z.string().refine(
+  (value) => value === "" || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100),
+  "Use um percentual de 0 a 100.",
+);
+const installments = z.string().refine(
+  (value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 36),
+  "Use de 1 a 36 parcelas.",
+);
 const negotiationSchema = z.object({
-  discount: z.union([z.literal(""), z.coerce.number().min(0).max(100)]),
-  interest: z.union([z.literal(""), z.coerce.number().min(0).max(100)]),
+  discount: percent,
+  interest: percent,
   method: z.string().min(1, "Escolha a forma de pagamento."),
-  installments: z.union([z.literal(""), z.coerce.number().int().min(1).max(36)]),
+  installments,
 });
 type NegotiationValues = z.infer<typeof negotiationSchema>;
 const negotiationDefaults: NegotiationValues = { discount: "", interest: "", method: "", installments: "" };

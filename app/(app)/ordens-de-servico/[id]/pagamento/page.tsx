@@ -14,10 +14,18 @@ import { useOrderBasics } from "@/components/use-order-basics";
 import { formatCents } from "@/lib/format";
 import type { Payment, SettingOption } from "@/lib/types";
 
+const percent = z.string().refine(
+  (value) => value === "" || (Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100),
+  "Use um percentual de 0 a 100.",
+);
+const installments = z.string().refine(
+  (value) => value === "" || (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 36),
+  "Use de 1 a 36 parcelas.",
+);
 const schema = z.object({
-  discount: z.union([z.literal(""), z.coerce.number().min(0, "Mínimo 0.").max(100, "Máximo 100.")]),
-  interest: z.union([z.literal(""), z.coerce.number().min(0, "Mínimo 0.").max(100, "Máximo 100.")]),
-  installments: z.union([z.literal(""), z.coerce.number().int().min(1, "Mínimo 1.").max(36, "Máximo 36.")]),
+  discount: percent,
+  interest: percent,
+  installments,
   method: z.string().min(1, "Escolha a forma de pagamento."),
 });
 type Values = z.infer<typeof schema>;
@@ -31,7 +39,8 @@ export default function PagamentoOrdemPage() {
   const [methods, setMethods] = useState<SettingOption[]>([]);
   const [loading, setLoading] = useState(true);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: defaults });
-  const { errors, formState, setValue, reset } = form;
+  const { formState, setValue, reset } = form;
+  const { errors } = formState;
   const discount = useWatch({ control: form.control, name: "discount" });
   const interest = useWatch({ control: form.control, name: "interest" });
   const installments = useWatch({ control: form.control, name: "installments" });
