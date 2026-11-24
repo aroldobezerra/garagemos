@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primitivos do sistema — Gestão de Oficina</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .page { max-width: var(--layout-content-max); margin: 0 auto; padding: var(--space-6); }
+  .topbar { display:flex; align-items:center; gap:var(--space-4); height:var(--layout-header); border-bottom:1px solid var(--color-border); margin-bottom:var(--space-6); }
+  .brand { font-size:var(--text-lg); font-weight:700; }
+  .topnav { display:flex; gap:var(--space-4); margin-left:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:var(--space-4); }
+  section.panel { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:var(--space-4); box-shadow:var(--shadow-card); }
+  h2 { font-size:var(--text-lg); line-height:var(--line-lg); margin:0 0 var(--space-3); }
+  h3 { font-size:var(--text-sm); color:var(--color-text-muted); font-weight:600; margin:var(--space-4) 0 var(--space-2); }
+  .row { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; }
+  .stack { display:grid; gap:var(--space-3); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); border:1px solid transparent; border-radius:var(--radius-sm); padding:0 var(--space-3); height:var(--layout-input-md); font-size:var(--text-sm); font-weight:600; cursor:pointer; transition:background var(--motion-fast) var(--motion-ease); }
+  .btn.sm { height:var(--layout-input-sm); font-size:var(--text-xs); }
+  .btn.lg { height:var(--layout-input-lg); }
+  .btn.primary { background:var(--color-accent); color:var(--color-on-accent); }
+  .btn.success { background:var(--color-success); color:var(--color-on-accent); }
+  .btn.warning { background:var(--color-warning); color:var(--color-on-accent); }
+  .btn.danger { background:var(--color-danger); color:var(--color-on-accent); }
+  .btn.secondary { background:var(--color-surface); border-color:var(--color-border-input); }
+  .btn.ghost { background:transparent; color:var(--color-accent); }
+  .btn[disabled] { cursor:not-allowed; }
+  .btn.loading { position:relative; color:transparent; }
+  .btn.loading::after { content:""; position:absolute; width:14px; height:14px; border:2px solid var(--color-on-accent); border-right-color:transparent; border-radius:var(--radius-pill); animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  label { display:block; font-size:var(--text-xs); font-weight:600; margin-bottom:var(--space-1); }
+  .field { display:grid; gap:var(--space-1); }
+  input[type=text],input[type=email],input[type=tel],input[type=number],input[type=search],select,textarea { width:100%; min-height:var(--layout-input-md); padding:var(--space-2) var(--space-3); border:1px solid var(--color-border-input); border-radius:var(--radius-sm); background:var(--color-surface); }
+  input[aria-invalid=true] { border-color:var(--color-danger); }
+  input:disabled,select:disabled,textarea:disabled { background:var(--color-surface-muted); color:var(--color-text-muted); }
+  .hint { font-size:var(--text-xs); color:var(--color-text-muted); }
+  .error { font-size:var(--text-xs); color:var(--color-danger); }
+  .counter { text-align:right; font-size:var(--text-xs); color:var(--color-text-muted); }
+  .counter.limit { color:var(--color-danger); }
+  .listbox { border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface); box-shadow:var(--shadow-pop); padding:var(--space-1); margin:0; list-style:none; }
+  .listbox li { padding:var(--space-2); border-radius:var(--radius-sm); }
+  .listbox li[aria-selected=true] { background:var(--color-accent-surface); color:var(--color-text); }
+  .empty { background:var(--color-surface-muted); border-radius:var(--radius-sm); padding:var(--space-4); text-align:center; color:var(--color-text-muted); }
+  details summary { cursor:pointer; font-weight:600; color:var(--color-accent); }
+  details[open] summary { margin-bottom:var(--space-3); }
+  .badge { display:inline-flex; align-items:center; gap:var(--space-1); border-radius:var(--radius-pill); padding:2px var(--space-2); font-size:var(--text-xs); font-weight:600; }
+  .badge.success { background:var(--color-success-surface); color:var(--color-success); }
+  .badge.warning { background:var(--color-warning-surface); color:var(--color-warning); }
+  .badge.danger { background:var(--color-danger-surface); color:var(--color-danger); }
+  .badge.accent { background:var(--color-accent-surface); color:var(--color-accent); }
+  table { width:100%; border-collapse:collapse; font-size:var(--text-sm); }
+  caption { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  th,td { border:1px solid var(--color-border); padding:var(--space-2); text-align:left; }
+  th { background:var(--color-surface-muted); font-weight:600; }
+  tbody tr:hover { background:var(--color-surface-muted); }
+  td input { min-height:var(--layout-input-sm); padding:var(--space-1); }
+  .pagination { display:flex; gap:var(--space-1); align-items:center; margin-top:var(--space-3); }
+  .pagination .btn { min-width:var(--layout-input-sm); }
+  .pagination [aria-current=page] { background:var(--color-accent-surface); color:var(--color-accent); }
+  .menu { list-style:none; margin:var(--space-2) 0 0; padding:var(--space-1); border:1px solid var(--color-border); border-radius:var(--radius-sm); box-shadow:var(--shadow-pop); background:var(--color-surface); }
+  .menu li { padding:var(--space-2); border-radius:var(--radius-sm); }
+  .menu li:hover { background:var(--color-surface-muted); }
+  dialog { border:1px solid var(--color-border); border-radius:var(--radius-lg); box-shadow:var(--shadow-pop); padding:var(--space-4); width:min(420px,90vw); color:var(--color-text); background:var(--color-surface); }
+  dialog::backdrop { background:rgba(15,23,42,.5); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; font-size:var(--text-xs); }
+  .cal div { min-height:var(--layout-row-height); border:1px solid var(--color-border); padding:var(--space-1); }
+  .cal .today { background:var(--color-accent-surface); font-weight:700; }
+  .event { display:block; margin-top:2px; padding:2px var(--space-1); border-radius:var(--radius-sm); background:var(--color-success-surface); color:var(--color-success); font-size:11px; }
+  .kanban { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-2); }
+  .column { background:var(--color-bg); border:1px solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-2); min-height:140px; }
+  .card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-2); margin-bottom:var(--space-2); box-shadow:var(--shadow-card); font-size:var(--text-xs); }
+  .card.late { border-color:var(--color-warning); }
+  .check { display:flex; align-items:center; gap:var(--space-2); min-height:40px; }
+  .check input { width:20px; height:20px; accent-color:var(--color-accent); }
+  .drop { border:2px dashed var(--color-border-input); border-radius:var(--radius-md); padding:var(--space-6); text-align:center; color:var(--color-text-muted); }
+  .alert { display:flex; gap:var(--space-2); align-items:center; border-radius:var(--radius-sm); padding:var(--space-2) var(--space-3); margin-bottom:var(--space-2); font-size:var(--text-sm); }
+  .alert.success { background:var(--color-success-surface); color:var(--color-success); }
+  .alert.warning { background:var(--color-warning-surface); color:var(--color-warning); }
+  .alert.danger { background:var(--color-danger-surface); color:var(--color-danger); }
+  .skeleton { height:12px; border-radius:var(--radius-sm); background:var(--color-surface-muted); margin:var(--space-2) 0; }
+  .skeleton.short { width:60%; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <span class="brand">Primitivos</span>
+    <nav class="topnav" aria-label="Principal">
+      <a href="#botoes" aria-current="page">Componentes</a>
+      <a href="#tabela">Tabelas</a>
+      <a href="#agenda">Agenda</a>
+    </nav>
+  </header>
+
+  <div class="grid">
+    <section class="panel" id="botoes">
+      <h2>Botões</h2>
+      <div class="row">
+        <button class="btn primary">Salvar</button>
+        <button class="btn secondary">Limpar</button>
+        <button class="btn success">Aprovar</button>
+        <button class="btn warning">Enviar</button>
+        <button class="btn danger">Excluir</button>
+        <button class="btn ghost">Visualizar</button>
+      </div>
+      <h3>Tamanhos e estados</h3>
+      <div class="row">
+        <button class="btn primary sm">Pequeno</button>
+        <button class="btn primary">Médio</button>
+        <button class="btn primary lg">Grande</button>
+        <button class="btn primary" disabled>Desabilitado</button>
+        <button class="btn primary loading" aria-busy="true">Salvando</button>
+        <button class="btn" aria-label="Adicionar foto">+</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Campos</h2>
+      <div class="stack">
+        <div class="field"><label for="cli">Nome do cliente</label><input id="cli" type="text" placeholder="Nome ou razão social"></div>
+        <div class="field"><label for="mail">E-mail</label><input id="mail" type="email" aria-invalid="true" aria-describedby="mail-erro" value="cliente@"><span class="error" id="mail-erro">Informe um e-mail válido para enviar a O.S.</span></div>
+        <div class="field"><label for="placa">Placa</label><input id="placa" type="text" value="ABC1D23" disabled><span class="hint">Disponível após escolher o veículo.</span></div>
+        <div class="field"><label for="obs">Descrição para o cliente</label><textarea id="obs" rows="3">Serviço realizado e peças substituídas.</textarea><span class="counter" aria-live="polite">186 caracteres restantes</span></div>
+        <div class="field"><label for="situacao">Situação</label><select id="situacao"><option>Aguardando peças</option><option>Em execução</option></select></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Busca e filtro</h2>
+      <div class="field"><label for="busca">Buscar O.S.</label><input id="busca" type="search" placeholder="Número, placa, cliente..." role="combobox" aria-expanded="true" aria-controls="resultados"></div>
+      <ul class="listbox" id="resultados" role="listbox" aria-label="Resultados da busca">
+        <li role="option" aria-selected="true">OS 402 · placa ABC1D23</li>
+        <li role="option" aria-selected="false">OS 401 · placa XYZ9A10</li>
+        <li role="option" aria-selected="false">Nenhum outro resultado — criar nova O.S.</li>
+      </ul>
+      <h3>Filtro avançado</h3>
+      <details><summary>2 filtros ativos</summary>
+        <div class="row"><input type="text" aria-label="Responsável" placeholder="Responsável"><input type="text" aria-label="Setor" placeholder="Setor"><button class="btn secondary sm">Limpar filtros</button></div>
+      </details>
+      <h3>Status</h3>
+      <div class="row">
+        <span class="badge success">Aprovado</span>
+        <span class="badge warning">Aguardando</span>
+        <span class="badge danger">Negado</span>
+        <span class="badge accent" aria-label="10 notificações não lidas">10+</span>
+      </div>
+    </section>
+
+    <section class="panel" id="tabela">
+      <h2>Tabela editável</h2>
+      <table>
+        <caption>Itens do orçamento da ordem de serviço</caption>
+        <thead><tr><th scope="col">Qtd</th><th scope="col">Descrição</th><th scope="col">Valor</th><th scope="col">Total</th><th scope="col">Aprovação</th></tr></thead>
+        <tbody>
+          <tr><td><input type="number" value="2" aria-label="Quantidade do item 1"></td><td><input type="text" value="Buchas da bandeja" aria-label="Descrição do item 1"></td><td><input type="text" value="R$ 38,00" aria-label="Valor unitário do item 1"></td><td><output aria-live="polite">R$ 76,00</output></td><td><span class="badge success">Aprovado</span></td></tr>
+          <tr><td><input type="number" value="1" aria-label="Quantidade do item 2"></td><td><input type="text" value="Alinhamento" aria-label="Descrição do item 2"></td><td><input type="text" value="R$ 120,00" aria-label="Valor unitário do item 2"></td><td><output aria-live="polite">R$ 120,00</output></td><td><span class="badge warning">Aguardando</span></td></tr>
+        </tbody>
+      </table>
+      <nav class="pagination" aria-label="Paginação">
+        <button class="btn secondary sm" disabled>Anterior</button>
+        <button class="btn secondary sm" aria-current="page">1</button>
+        <button class="btn secondary sm">2</button>
+        <button class="btn secondary sm">Próxima</button>
+        <span class="hint">220 registros · 22 páginas</span>
+      </nav>
+      <h3>Ações</h3>
+      <details><summary>Opções da O.S.</summary>
+        <ul class="menu" role="menu">
+          <li role="menuitem">Imprimir</li>
+          <li role="menuitem">Editar</li>
+          <li role="menuitem">Enviar por e-mail</li>
+          <li role="menuitem">Solicitar peças</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Modal e opções</h2>
+      <dialog open aria-labelledby="modal-titulo" aria-describedby="modal-desc">
+        <h3 id="modal-titulo" style="margin-top:0">Negociar pagamento</h3>
+        <p id="modal-desc" class="hint">Desconto, juros e parcelamento da O.S.</p>
+        <div class="stack">
+          <div class="field"><label for="desc">Desconto (%)</label><input id="desc" type="number" value="10"></div>
+          <div class="field"><label for="parc">Parcelas</label><select id="parc"><option>1x</option><option>3x</option><option>12x</option></select></div>
+        </div>
+        <div class="row" style="margin-top:var(--space-3)"><button class="btn primary">Salvar negociação</button><button class="btn secondary">Cancelar</button></div>
+      </dialog>
+      <h3>Opções</h3>
+      <div class="check"><input type="checkbox" id="reb" checked><label for="reb" style="margin:0">Reboque</label></div>
+      <div class="check"><input type="checkbox" id="res"><label for="res" style="margin:0">Reserviço</label></div>
+      <fieldset style="border:0;padding:0;margin:var(--space-2) 0 0"><legend class="hint">Tipo de alerta</legend>
+        <div class="check"><input type="radio" name="alerta" id="sms" checked><label for="sms" style="margin:0">SMS</label></div>
+        <div class="check"><input type="radio" name="alerta" id="email"><label for="email" style="margin:0">E-mail</label></div>
+      </fieldset>
+    </section>
+
+    <section class="panel" id="agenda">
+      <h2>Calendário</h2>
+      <div class="cal" role="grid" aria-label="Calendário de agendamentos">
+        <div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div><div>Dom</div>
+        <div>23</div><div>24</div><div class="today">25 <span class="event" role="button" tabindex="0">08:30 ABC1D23</span></div><div>26 <span class="event" role="button" tabindex="0">14:00 XYZ9A10</span></div><div>27</div><div>28</div><div>29</div>
+      </div>
+      <p class="hint"><button class="btn ghost sm">Hoje</button> · <button class="btn ghost sm">Semana</button> · <button class="btn ghost sm">Mês</button></p>
+    </section>
+
+    <section class="panel">
+      <h2>Kanban</h2>
+      <div class="kanban">
+        <div class="column"><strong>Aguardando peças</strong><div class="card">OS 402 · ABC1D23<button class="btn ghost sm" aria-label="Mover OS 402 para outra etapa">Mover…</button></div></div>
+        <div class="column"><strong>Em oficina</strong><div class="card late">OS 401 · XYZ9A10 (atrasada)<button class="btn ghost sm" aria-label="Mover OS 401 para outra etapa">Mover…</button></div></div>
+        <div class="column"><strong>Entrega</strong><div class="empty">Sem O.S. nesta etapa</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Upload e feedback</h2>
+      <div class="drop"><input type="file" id="foto" accept="image/*" aria-describedby="limite"><label for="foto" style="margin-top:var(--space-2);color:var(--color-accent)">Escolher fotos</label><span class="hint" id="limite" style="display:block">Até 10 MB por foto · 20 fotos por O.S.</span></div>
+      <h3>Alertas</h3>
+      <div class="alert success" role="status">Checklist salvo na O.S. 402.</div>
+      <div class="alert warning" role="status">Restam 5 créditos de SMS.</div>
+      <div class="alert danger" role="alert">Não foi possível enviar o e-mail. Tente novamente.</div>
+      <h3>Carregando e vazio</h3>
+      <div aria-busy="true"><div class="skeleton"></div><div class="skeleton short"></div><span class="hint" style="position:absolute;width:1px;height:1px;overflow:hidden">Carregando lista</span></div>
+      <div class="empty">Nenhum agendamento para este período. <button class="btn ghost sm">Criar agendamento</button></div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

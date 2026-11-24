@@ -1,0 +1,69 @@
+feature,area,priority,original,clone,notes
+Trial signup (nome oficina - e-mail - telefone/WhatsApp - CPF/CNPJ),onboarding,must,yes,yes,S01 - sem cartao e setup em minutos
+Login por e-mail e senha com esqueci senha,onboarding,must,yes,partial,S02 - login ativo; recuperacao ainda sem fluxo
+Vinculo de oficina existente por chave de acesso,onboarding,must,yes,no,Chave legada removida de proposito no produto novo
+Cadastro de cliente completo PF/PJ com ICMS e multiplos contatos,clients,must,yes,yes,S05 - razao social - CPF/CNPJ - RG - IE/IM - 6 telefones - site/rede
+Endereco completo com CEP e codigo IBGE do municipio,clients,must,yes,yes,S05 - UF - cidade - bairro - complemento - cMun
+Busca de clientes por nome/endereco/placa/CPF/CNPJ,clients,must,yes,yes,S04 - busca simples implementada; detalhe do historico pendente
+Historico de atendimento do cliente,clients,must,yes,no,S05 - ficha ainda nao mostra ordens anteriores
+Cadastro de veiculo completo,vehicles,must,yes,yes,S07 - cliente - placa - marca - modelo - ano fab/mod - versao - frota - combustivel - cor - chassi
+Busca de veiculos por placa/marca/modelo/cliente/codigo,vehicles,must,yes,yes,S06 - busca por placa - marca - modelo e cliente
+Criar nova OS a partir do cliente e veiculo,service orders,must,yes,yes,S10 - evita redigitar dados
+Busca de OS por numero/placa/nome + filtro avancado,service orders,must,yes,partial,S09 - busca simples; filtros avancados pendentes
+Cadastro OS com situacao/localizacao/responsavel/km/entrada/previsao,service orders,must,yes,yes,S10 - situacoes e localizacoes vem de configuracao
+Observacao interna separada da descricao para o cliente,service orders,must,yes,yes,S10 e S11 - textos separados
+Painel completo da OS,service orders,must,yes,yes,S11 - placa - veiculo - cliente - entrada - previsao - status - situacao - localizacao - responsavel
+Cadastro de servicos com valor,services,must,yes,yes,S20 - catalogo com codigo e preco de referencia
+Adicionar servicos e produtos a OS em tabela inline,service orders,must,yes,yes,S12 - quant - descricao - valor - total editaveis
+Funcionario e setor por item da OS,execution,must,yes,yes,S12 - responsavel e setor por linha
+Aprovacao por item (negado/aguardando/aprovado),budget,must,yes,yes,S12 - status alternado por linha do orcamento
+Orcamento na OS com total e pendencias,budget,must,yes,yes,S12 - subtotal - total e contagem de pendencias
+Negociacao de pagamento com desconto/juros/forma/parcelas,budget,must,yes,yes,S39 e dialog em S12 - ate 36 parcelas
+Envio da OS por WhatsApp/e-mail/copiar link,notifications,must,yes,partial,S19 - registro local; disparo externo fica para o backend
+Agenda dia/semana/mes,scheduling,must,yes,partial,S18 - lista com filtro por responsavel; calendario pendente
+Cadastro de agendamento com tipo de alerta e mensagem,scheduling,must,yes,no,S18 - somente leitura na primeira rodada
+Checklists configuraveis com itens e foto padrao,execution,must,yes,partial,S14 usa modelo fixo; editor de modelos em S29 pendente
+Aplicar checklist na OS,execution,must,yes,yes,S14 - itens com conforme/atenção/nao conforme e observacao
+Fotos ilimitadas no atendimento,execution,must,yes,partial,S15 - upload local limitado a 700 KB; storage assinado pendente
+Impressao do checklist com fotos,execution,must,yes,no,S42 - rota reservada
+Solicitacao de pecas na OS,execution,must,yes,partial,S13 - descricao - qtd - fornecedor - previsao - status; codigo e custo pendentes
+Envio das solicitacoes por e-mail,execution,must,yes,no,S13 nao dispara email nesta rodada
+Kanban de OS por etapas,execution,must,yes,partial,S17 - colunas por situacao; arrastar cartoes pendente
+Analise de tempo da OS,service orders,must,yes,partial,S16 - tempo total consolidado; tempo por etapa pendente
+Cadastro de produtos,inventory,must,yes,yes,S21 - catalogo com codigo e preco
+Baixa de estoque,inventory,must,yes,no,S22 - rota reservada
+Contas a pagar e receber com filtros,billing,must,yes,partial,S24 - cadastro e baixa; filtros avancados pendentes
+Controle de caixa,billing,must,yes,no,S25 - rota reservada
+Configuracao de dominios (situacoes/localizacoes/setores/formas de pagamento),settings,must,yes,yes,S29 - inclusao e desativacao de opcoes
+Permissoes por perfil (gestor/funcionario),settings,must,yes,no,S29 mostra papeis; exclusao de acoes pendente
+Consulta de dados do veiculo pela placa,vehicles,should,yes,no,Depende de provedor externo de dados
+Reboque e revisico (reservico) na OS,service orders,should,yes,yes,S10 - checkboxes implementados
+Orcamento simples com emissao e validade,budget,should,yes,no,S37 - rota reservada
+Busca de orcamento simples por numero/veiculo/cliente,budget,should,yes,no,S38 - rota reservada
+Modelos de mensagens reutilizaveis,notifications,should,yes,no,S40 - rota reservada
+Lembrete por SMS e e-mail,notifications,should,yes,no,S18 - avisos apenas informativos
+Custo oculto e margem por item do orcamento,budget,should,yes,no,S12 - campo de custo ainda nao existe no clone
+Exportar CSV/CSV detalhado/backup detalhado,service orders,should,yes,no,S09 - exportacao pendente
+Negociacao realizada como filtro na busca de OS,service orders,should,yes,no,S09 - filtro pendente
+Importacao de XML de NFe de compra,inventory,should,yes,no,S23 - parser de XML e SEFAZ
+Fornecedores e pedidos de compra,inventory,should,yes,no,S23 - rota reservada
+Videos na OS,execution,should,yes,no,S15 - custo de storage
+DRE com periodo e apenas contas quitadas,reports,should,yes,no,S27 - rota reservada
+Relatorios da oficina,reports,should,yes,yes,S28 - indicadores a partir dos dados reais do store
+Comissoes de funcionarios,billing,should,yes,no,Sem implementacao
+Cobranca por link - PIX e cartao,billing,should,yes,no,S35 - depende de parceiro externo
+Emissao fiscal NF-e/NFS-e/NFC-e,compliance,should,yes,no,S34 - certificado e SEFAZ fora do primeiro slice
+Cupom nao fiscal para OS e PDV,compliance,should,yes,no,S34 - rota reservada
+Pesquisa de satisfacao NPS,clients,should,yes,no,S32 - rota reservada
+Contratos e assinatura online,execution,should,yes,no,S30 - depende de provedor de e-sign
+Ferramentas e cautelas,assets,should,yes,no,S31 - rota reservada
+Busca avancada de clientes por 12 criterios,clients,should,yes,partial,S04 - somente busca por texto
+Leitura de placa por foto,vehicles,could,yes,no,S08 - OCR mais dados oficiais - avaliar viabilidade
+Site gratuito da oficina,marketing,could,yes,no,S33 - fora do slice central
+Historico de visitas,clients,could,yes,no,S32 - rota reservada
+Lembrete de aniversariantes,clients,could,yes,no,S32 - rota reservada
+Consulta cadastral por CPF/CNPJ,clients,could,yes,no,S32 - integracao externa
+Indicadores em uma tela,reports,could,yes,yes,S28 - cartoes e barras de composicao
+Balanco - balancete - ticket medio - hora trabalhada,reports,could,yes,no,S28 - demandas de negocio maiores
+Transferencias entre contas,billing,could,yes,no,S24 - sem operacao de transferencia
+App mobile Android/iOS,platform,could,yes,no,Referencia da App Store - web responsiva primeiro

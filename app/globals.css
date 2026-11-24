@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Synced from replica/design/tokens.css. Values live here and in tokens.json. */
+:root {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f7;
+  --color-border: #d7dce3;
+  --color-border-input: #6b7280;
+  --color-text: #1f2937;
+  --color-text-muted: #5b6573;
+  --color-accent: #2f5bea;
+  --color-on-accent: #ffffff;
+  --color-accent-surface: #eef4ff;
+  --color-danger: #b42318;
+  --color-danger-surface: #fef3f2;
+  --color-success: #18794e;
+  --color-success-surface: #ecfdf3;
+  --color-warning: #b54708;
+  --color-warning-surface: #fffaeb;
+  --color-overlay: rgba(15, 23, 42, .5);
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-xs: 12px; --line-xs: 16px; --weight-xs: 500;
+  --text-sm: 14px; --line-sm: 20px; --weight-sm: 400;
+  --text-base: 16px; --line-base: 24px; --weight-base: 400;
+  --text-lg: 20px; --line-lg: 28px; --weight-lg: 600;
+  --text-xl: 28px; --line-xl: 34px; --weight-xl: 700;
+  --text-display: 40px; --line-display: 44px; --weight-display: 700;
+
+  --space-0: 0px; --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --space-12: 48px; --space-16: 64px;
+
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 12px; --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.10);
+  --shadow-pop: 0 12px 32px rgba(16,24,40,.16);
+
+  --motion-fast: 120ms; --motion-base: 200ms;
+  --motion-ease: cubic-bezier(.2,.8,.2,1);
+
+  --layout-content-max: 1280px; --layout-sidebar: 240px; --layout-header: 56px;
+  --layout-row-height: 40px; --layout-input-sm: 32px;
+  --layout-input-md: 40px; --layout-input-lg: 48px;
+  --layout-dialog-max-height: 90vh;
+  --layout-search-width: 320px;
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--line-sm);
+  font-weight: var(--weight-sm);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(a) {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+:where(a):hover {
+  text-decoration: underline;
+}
+
+:where(button, input, select, textarea, summary) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+:where(button, [role="button"]):disabled,
+:where(input, select, textarea):disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+::selection {
+  background: var(--color-accent-surface);
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
