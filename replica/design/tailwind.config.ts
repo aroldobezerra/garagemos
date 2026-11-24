@@ -84,6 +84,8 @@ const config: Config = {
       },
       maxWidth: {
         content: "var(--layout-content-max)",
+        auth: "var(--layout-auth-max)",
+        onboarding: "var(--layout-onboarding-max)",
       },
       maxHeight: {
         dialog: "var(--layout-dialog-max-height)",

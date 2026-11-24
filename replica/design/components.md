@@ -1,4 +1,4 @@
-# Component specs — Gestão de Oficina
+# Component specs — GaragemOS
 
 Fonte: `replica/recon.md` (tabela Components), `replica/screens/` e estilos computados da conta real.
 Nada aqui copia logo, ícone, ilustração, foto, fonte paga ou texto do original. Ícones: **Lucide** (MIT). Fonte: **Inter** (open), no lugar do Open Sans de 13px — corpo sobe para 14px por legibilidade.

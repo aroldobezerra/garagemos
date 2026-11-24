@@ -1,14 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { ClipboardList, History, Wrench } from "lucide-react";
 import { z } from "zod";
+import { PRODUCT_NAME, PRODUCT_TAGLINE } from "@/lib/brand";
 import { useData } from "@/components/data-provider";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
+import { IconTile } from "@/components/ui/icon-tile";
 import { onlyDigits } from "@/lib/format";
 
 const FORM_ID = "comecar-form";
@@ -26,6 +29,12 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const defaults: Values = { name: "", email: "", phone: "", document: "", password: "" };
+
+const benefits = [
+  { icon: ClipboardList, tone: "accent", title: "Cadastros prontos", text: "Cliente e veículo ligados a cada ordem." },
+  { icon: Wrench, tone: "success", title: "Orçamento sem planilha", text: "Itens, aprovação e total na mesma tela." },
+  { icon: History, tone: "warning", title: "Histórico no balcão", text: "O que foi feito, por quem e quando." },
+] as const;
 
 export default function ComeçarPage() {
   const router = useRouter();
@@ -51,13 +60,18 @@ export default function ComeçarPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
-      <div className="grid w-full max-w-content gap-8 lg:grid-cols-2">
-        <section className="grid gap-6 rounded-lg border border-border bg-surface p-6 shadow-card">
-          <div className="grid gap-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-accent">Comece agora</p>
-            <h1 className="text-xl font-bold text-text">Crie a conta da sua oficina</h1>
-            <p className="text-sm text-muted">Sem cartão. Você já sai com o primeiro atendimento pronto para abrir.</p>
+    <main className="app-background flex min-h-screen items-center justify-center bg-bg px-4 py-8">
+      <div className="grid w-full max-w-onboarding gap-8 lg:grid-cols-2">
+        <section className="grid gap-5 rounded-lg border border-border bg-surface p-6 shadow-card">
+          <div className="flex items-start gap-3">
+            <span className="flex h-input-md w-input-md shrink-0 items-center justify-center rounded-md bg-accent-surface text-accent">
+              <Wrench aria-hidden="true" />
+            </span>
+            <div className="grid gap-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent">{PRODUCT_NAME}</p>
+              <h1 className="text-xl font-bold text-text">Crie a conta da sua oficina</h1>
+              <p className="text-sm text-muted">Sem cartão. Comece pelo primeiro atendimento.</p>
+            </div>
           </div>
 
           {formError ? (
@@ -110,21 +124,23 @@ export default function ComeçarPage() {
           </form>
 
           <p className="text-center text-sm text-muted">
-            Já tem uma conta? <Link href="/entrar" className="font-semibold">Entrar</Link>
+            Já tem uma conta? <Link href="/entrar" className="font-semibold text-accent">Entrar</Link>
           </p>
         </section>
 
         <section className="grid content-center gap-4">
-          <h2 className="text-lg font-semibold text-text">O que você já tem ao entrar</h2>
-          {[
-            ["Cadastros prontos", "Cliente e veículo ligados a cada ordem."],
-            ["Orçamento sem planilha", "Itens, aprovação e total na mesma tela."],
-            ["Histórico no balcão", "O que foi feito, por quem e quando."],
-          ].map(([title, text]) => (
-            <div key={title} className="rounded-md border border-border bg-surface p-4">
-              <p className="text-sm font-semibold text-text">{title}</p>
-              <p className="text-sm text-muted">{text}</p>
-            </div>
+          <div className="grid gap-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent">Por que usar</p>
+            <h2 className="text-lg font-semibold text-text">{PRODUCT_TAGLINE}</h2>
+          </div>
+          {benefits.map(({ icon, tone, title, text }) => (
+            <article key={title} className="flex gap-3 rounded-md border border-border bg-surface p-4">
+              <IconTile icon={icon} tone={tone} />
+              <div className="grid gap-1">
+                <h3 className="text-sm font-semibold text-text">{title}</h3>
+                <p className="text-sm text-muted">{text}</p>
+              </div>
+            </article>
           ))}
         </section>
       </div>

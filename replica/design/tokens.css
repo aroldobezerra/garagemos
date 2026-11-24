@@ -17,6 +17,7 @@
   --color-warning: #b54708;
   --color-warning-surface: #fffaeb;
   --color-overlay: rgba(15, 23, 42, .5);
+  --color-grid: rgba(47, 91, 234, .10);
 
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -45,6 +46,8 @@
   --layout-input-md: 40px; --layout-input-lg: 48px;
   --layout-dialog-max-height: 90vh;
   --layout-search-width: 320px;
+  --layout-grid-size: 24px; --layout-grid-dot: 1px;
+  --layout-auth-max: 26rem; --layout-onboarding-max: 48rem;
 }
 
 [data-theme="dark"] {
@@ -65,6 +68,7 @@
   --color-warning: #f5b85c;
   --color-warning-surface: #3a2a12;
   --color-overlay: rgba(0, 0, 0, .65);
+  --color-grid: rgba(122, 162, 255, .12);
   --shadow-card: 0 1px 2px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.6);
   --shadow-pop: 0 12px 32px rgba(0,0,0,.65);
 }

@@ -6,8 +6,9 @@ import { ArrowUpRight, CalendarDays, ClipboardList, Package, Users } from "lucid
 import { useData } from "@/components/data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Card, EmptyState, PageHeader, Skeleton } from "@/components/ui/layout";
-import { cn, formatCents, formatDateTime } from "@/lib/format";
+import { formatCents, formatDateTime } from "@/lib/format";
 import type { Appointment, Client, ServiceOrder, Summary, Vehicle } from "@/lib/types";
 
 const emptySummary: Summary = {
@@ -60,13 +61,6 @@ export default function DashboardPage() {
   const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? "Cliente";
   const plate = (id: string) => vehicles.find((v) => v.id === id)?.plate ?? "—";
 
-  const toneClass = {
-    accent: "text-accent",
-    warning: "text-warning",
-    success: "text-success",
-    muted: "text-muted",
-  } as const;
-
   const cards = [
     { label: "Ordens abertas", value: String(summary.openOrders), icon: ClipboardList, tone: "accent" },
     { label: "Aguardando peças", value: String(summary.awaitingParts), icon: Package, tone: "warning" },
@@ -89,10 +83,10 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, tone }) => (
-          <Card key={label} className="grid gap-2">
-            <div className="flex items-center justify-between">
+          <Card key={label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-sm text-muted">{label}</span>
-              <Icon aria-hidden="true" className={cn("text-accent", toneClass[tone])} />
+              <IconTile icon={Icon} tone={tone} className="h-input-sm w-input-sm rounded-sm" />
             </div>
             {loading ? <Skeleton className="w-8" /> : <p className="text-xl font-bold text-text">{value}</p>}
           </Card>
@@ -139,7 +133,7 @@ export default function DashboardPage() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-text">Próximos compromissos</h2>
-            <CalendarDays aria-hidden="true" className="text-muted" />
+            <IconTile icon={CalendarDays} tone="accent" className="h-input-sm w-input-sm rounded-sm" />
           </div>
           {loading ? (
             <div className="grid gap-2" aria-busy="true"><Skeleton /><Skeleton /><Skeleton /></div>
@@ -165,9 +159,12 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <Card className="mt-4">
-        <h2 className="text-sm font-semibold text-text">Orçamentos pendentes</h2>
-        <p className="mt-1 text-xs text-muted">Itens aguardando aprovação do cliente.</p>
+      <Card className="mt-4 grid gap-1">
+        <div className="flex items-center gap-2">
+          <IconTile icon={ClipboardList} tone="warning" className="h-input-sm w-input-sm rounded-sm" />
+          <h2 className="text-sm font-semibold text-text">Orçamentos pendentes</h2>
+        </div>
+        <p className="text-xs text-muted">Itens aguardando aprovação do cliente.</p>
         {loading ? <Skeleton className="mt-4 w-24" /> : (
           <p className="mt-2 text-xl font-bold text-text">{formatCents(summary.budgetPendingCents)}</p>
         )}

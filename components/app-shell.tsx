@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  Shield,
   Users,
   Wrench,
   X,
@@ -21,6 +22,7 @@ import {
 import { ThemeToggle } from "./theme-toggle";
 import { useData } from "./data-provider";
 import { Button } from "./ui/button";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { cn, initials } from "@/lib/format";
 import { SCREENS } from "@/lib/screens";
 
@@ -85,9 +87,11 @@ const navLabels: Record<string, string> = {
   S25: "Caixa",
   S28: "Relatórios",
   S29: "Ajustes",
+  ADM: "Admin",
 };
 
 function href(id: string, fallback = "#"): string {
+  if (id === "ADM") return "/admin";
   return SCREENS.find((screen) => screen.id === id)?.path ?? fallback;
 }
 
@@ -97,6 +101,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const isOwner = session?.member.role === "owner";
+  const navGroups = nav.map((group) =>
+    group.label === "Configurações" && isOwner
+      ? { ...group, items: [...group.items, { id: "ADM", icon: Shield }] }
+      : group,
+  );
 
   useEffect(() => {
     if (ready && !session) router.replace("/entrar");
@@ -139,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </button>
 
         <Link href="/dashboard" className="text-base font-bold text-text lg:hidden">
-          Gestão de Oficina
+          {PRODUCT_NAME}
         </Link>
 
         <form
@@ -212,10 +222,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setOpen(false)}
           className="hidden h-header shrink-0 items-center border-b border-border px-3 text-sm font-bold text-text lg:flex"
         >
-          Gestão de Oficina
+          {PRODUCT_NAME}
         </Link>
         <nav aria-label="Principal" className="grid gap-4 px-2 py-4">
-          {nav.map((group) => (
+          {navGroups.map((group) => (
             <div key={group.label} className="grid gap-1">
               <p className="truncate px-2 text-xs font-semibold uppercase tracking-wide text-muted">
                 {group.label}

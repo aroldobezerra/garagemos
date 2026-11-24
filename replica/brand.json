@@ -1,0 +1,11 @@
+{
+  "name": "GaragemOS",
+  "avoid": ["Oficina Integrada", "oficinaintegrada.com.br"],
+  "domains": ["garagemos.com.br", "garagemos.app", "garagemos.io"],
+  "colors": ["#4b8df8", "#0271b2", "#35aa47", "#ffb848", "#d84a38"],
+  "checks": {
+    "trademark": "to run",
+    "domains": "to run",
+    "handles": "to run"
+  }
+}

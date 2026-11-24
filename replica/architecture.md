@@ -1,4 +1,4 @@
-# Architecture: Gestão de Oficina (rebuild do ciclo central do Oficina Integrada)
+# Architecture: GaragemOS (rebuild do ciclo central da oficina)
 
 Base: `replica/recon.md` (42 telas, 10 fluxos, ~29 entidades) e `replica/features.csv` (68 funcionalidades: 37 must / 22 should / 9 could).
 Clean room: derivado apenas de comportamento observável e fontes públicas. Nenhuma rota, tabela, string ou asset do original foi copiado.

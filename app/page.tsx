@@ -1,29 +1,34 @@
 import Link from "next/link";
 import { ArrowRight, ClipboardList, Images, Users } from "lucide-react";
+import { PRODUCT_NAME } from "@/lib/brand";
+import { IconTile } from "@/components/ui/icon-tile";
 
 const benefits = [
   {
     icon: Users,
+    tone: "accent",
     title: "Cadastros que não se perdem",
     text: "Clientes e veículos ficam ligados a cada atendimento, sem redigitar dados.",
   },
   {
     icon: ClipboardList,
+    tone: "success",
     title: "Orçamento dentro da ordem",
     text: "Itens, aprovação e valor total no mesmo lugar, do balcão à entrega.",
   },
   {
     icon: Images,
+    tone: "warning",
     title: "Evidências do serviço",
     text: "Checklists e fotos acompanham a ordem até a entrega ao cliente.",
   },
-];
+] as const;
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-bg">
+    <main className="app-background min-h-screen bg-bg">
       <header className="mx-auto flex h-header max-w-content items-center justify-between px-4">
-        <span className="text-base font-bold text-text">Gestão de Oficina</span>
+        <span className="text-base font-bold text-text">{PRODUCT_NAME}</span>
         <nav aria-label="Acesso" className="flex items-center gap-4 text-sm">
           <Link href="/entrar" className="text-muted hover:text-accent">Entrar</Link>
           <Link
@@ -63,11 +68,12 @@ export default function HomePage() {
         </div>
 
         <div className="grid gap-4">
-          {benefits.map(({ icon: Icon, title, text }) => (
-            <article key={title} className="flex gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
-              <span className="flex h-input-md w-input-md shrink-0 items-center justify-center rounded-md bg-accent-surface text-accent">
-                <Icon aria-hidden="true" />
-              </span>
+          {benefits.map(({ icon, tone, title, text }) => (
+            <article
+              key={title}
+              className="flex gap-4 rounded-lg border border-border bg-surface p-4 shadow-card transition-transform duration-base ease-brand hover:-translate-y-0.5"
+            >
+              <IconTile icon={icon} tone={tone} />
               <div className="grid gap-1">
                 <h2 className="text-sm font-semibold text-text">{title}</h2>
                 <p className="text-sm text-muted">{text}</p>

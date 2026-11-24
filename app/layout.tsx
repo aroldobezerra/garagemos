@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Gestão de Oficina",
-  description: "Sistema de gestão para oficinas mecânicas.",
+  title: PRODUCT_NAME,
+  description: "Gestão de ordens de serviço para oficinas mecânicas.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
