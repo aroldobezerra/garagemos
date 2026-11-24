@@ -24,11 +24,13 @@ import {
   toPhoto,
   toSend,
   toServiceOrder,
+  toOrganization,
   toVehicle,
   vehicleToRow,
 } from "@/lib/api/mappers";
 import { assertAllowed, assertFound, HttpError, noContent, ok, parseBody, parseQuery, problem } from "@/lib/http";
 import { rateLimit, clientKey } from "@/lib/rate-limit";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import type { Approval, CatalogKind, OrderStatus, PartStatus, Role } from "@/lib/types";
 
@@ -131,14 +133,7 @@ async function handleMe(request: Request) {
     .single();
   const profile = Array.isArray(member?.profiles) ? member?.profiles[0] : member?.profiles;
   return ok({
-    org: {
-      id: org.id,
-      name: org.name,
-      email: org.email,
-      phone: org.phone ?? "",
-      document: org.document ?? "",
-      createdAt: org.created_at,
-    },
+    org: toOrganization(org),
     member: {
       id: member.id,
       orgId: member.org_id,
@@ -833,24 +828,149 @@ async function handleSummary(ctx: AuthContext) {
   });
 }
 
-async function handleTeam(ctx: AuthContext) {
-  const { data } = await ctx.supabase
-    .from("organization_members")
-    .select("id, org_id, user_id, role, active, profiles(full_name, email)")
-    .eq("org_id", ctx.orgId)
-    .order("created_at");
-  const { data: profiles } = await ctx.supabase.from("profiles").select("id, email").in(
-    "id",
-    (data ?? []).map((row) => row.user_id as string),
-  );
-  return ok((data ?? []).map((row) => ({
+const roleSchema = z.enum(["manager", "employee"]);
+
+const organizationSchema = z.object({
+  name: z.string().min(3, "Informe o nome da oficina."),
+  email: z.string().email("Informe um e-mail válido."),
+  phone: z.string(),
+  document: z.string(),
+  website: z.string(),
+  logo: z.string().max(400_000, "Use uma imagem menor."),
+  address: z.object({
+    cep: z.string(),
+    street: z.string(),
+    number: z.string(),
+    complement: z.string(),
+    district: z.string(),
+    city: z.string(),
+    state: z.string(),
+    ibge: z.string(),
+  }),
+});
+
+function teamDto(rows: Row[], profiles: Row[]) {
+  return rows.map((row) => ({
     id: row.id,
     orgId: row.org_id,
     name: profileName(row),
     email: profiles?.find((profile) => profile.id === row.user_id)?.email ?? "",
     role: row.role === "employee" ? "technician" : (row.role as Role),
     active: row.active,
-  })));
+  }));
+}
+
+async function teamRows(ctx: AuthContext, includeInactive: boolean): Promise<Row[]> {
+  let builder = ctx.supabase
+    .from("organization_members")
+    .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+    .eq("org_id", ctx.orgId)
+    .order("created_at");
+  if (!includeInactive) builder = builder.eq("active", true);
+  const { data } = await builder;
+  return data ?? [];
+}
+
+async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const query = parseQuery(request, z.object({ all: z.string().optional() }));
+      const rows = await teamRows(ctx, query.all === "true");
+      const { data: profiles } = await ctx.supabase.from("profiles").select("id, email");
+      return ok(teamDto(rows, profiles ?? []));
+    }
+    if (request.method === "POST") {
+      requireRole(ctx, "owner");
+      const input = await parseBody(request, z.object({
+        name: z.string().min(2, "Informe o nome do membro."),
+        email: z.string().email("Informe um e-mail válido."),
+        role: roleSchema,
+      }));
+      const { data: existing } = await ctx.supabase
+        .from("profiles")
+        .select("id")
+        .eq("email", input.email)
+        .maybeSingle();
+      if (existing) throw new HttpError(409, "Este e-mail já pertence à equipe.");
+      const admin = getSupabaseAdmin();
+      const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(input.email, {
+        data: { full_name: input.name },
+      });
+      if (error || !invited.user) throw new HttpError(502, error?.message ?? "Não foi possível convidar o membro.");
+      const { error: profileError } = await admin
+        .from("profiles")
+        .upsert({ id: invited.user.id, full_name: input.name, email: input.email });
+      if (profileError) throw new HttpError(500, profileError.message);
+      const { data: member, error: memberError } = await ctx.supabase
+        .from("organization_members")
+        .insert({ org_id: ctx.orgId, user_id: invited.user.id, role: input.role })
+        .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+        .single();
+      if (memberError) throw new HttpError(409, memberError.message);
+      return ok(teamDto([member], [{ id: invited.user.id, email: input.email }])[0], 201);
+    }
+  }
+
+  if (rest.length === 1 && request.method === "PATCH") {
+    requireRole(ctx, "owner");
+    const id = idSchema.parse(rest[0]);
+    const input = await parseBody(request, z.object({
+      role: roleSchema.optional(),
+      active: z.boolean().optional(),
+    }));
+    const { data: foundMember } = await ctx.supabase
+      .from("organization_members")
+      .select("id, org_id, user_id, role, active")
+      .eq("org_id", ctx.orgId)
+      .eq("id", id)
+      .maybeSingle();
+    const member = assertFound(foundMember, "Membro não encontrado.");
+    if (member.role === "owner" && (input.role || input.active === false)) {
+      throw new HttpError(400, "O dono da oficina mantém o acesso de administrador.");
+    }
+    const update: Row = {};
+    if (input.role) update.role = input.role;
+    if (input.active !== undefined) update.active = input.active;
+    const { data: updated } = await ctx.supabase
+      .from("organization_members")
+      .update(update)
+      .eq("id", id)
+      .eq("org_id", ctx.orgId)
+      .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+      .single();
+    const { data: profiles } = await ctx.supabase.from("profiles").select("id, email");
+    return ok(teamDto([assertFound(updated)], profiles ?? [])[0]);
+  }
+
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function handleOrganization(ctx: AuthContext, request: Request) {
+  if (request.method !== "PATCH") throw new HttpError(405, "Método não permitido.");
+  requireRole(ctx, "manage");
+  const input = await parseBody(request, organizationSchema);
+  const { data } = await ctx.supabase
+    .from("organizations")
+    .update({
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      document: input.document,
+      website: input.website,
+      logo: input.logo,
+      address_cep: input.address.cep,
+      address_street: input.address.street,
+      address_number: input.address.number,
+      address_complement: input.address.complement,
+      address_district: input.address.district,
+      address_city: input.address.city,
+      address_state: input.address.state,
+      address_ibge: input.address.ibge,
+    })
+    .eq("id", ctx.orgId)
+    .select()
+    .single();
+  return ok(toOrganization(assertFound(data)));
 }
 
 async function dispatch(request: Request, segments: string[]) {
@@ -866,7 +986,8 @@ async function dispatch(request: Request, segments: string[]) {
   switch (resource) {
     case "settings": {
       if (rest[0] === "options") return handleOptions(ctx, request, rest.slice(1));
-      if (rest[0] === "team" && request.method === "GET") return handleTeam(ctx);
+      if (rest[0] === "team") return handleTeamRoutes(ctx, request, rest.slice(1));
+      if (rest[0] === "organization") return handleOrganization(ctx, request);
       break;
     }
     case "clients":

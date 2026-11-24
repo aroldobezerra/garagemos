@@ -8,6 +8,10 @@ export interface Organization {
   email: string;
   phone: string;
   document: string;
+  website?: string;
+  address?: Address;
+  /** Data URL no protótipo; no backend, caminho/campo de texto validado no servidor. */
+  logo?: string;
   createdAt: string;
 }
 
@@ -286,6 +290,22 @@ export interface LoginInput {
   password: string;
 }
 
+export interface OrganizationInput {
+  name: string;
+  email: string;
+  phone: string;
+  document: string;
+  website: string;
+  address: Address;
+  logo: string;
+}
+
+export interface MemberInput {
+  name: string;
+  email: string;
+  role: Role;
+}
+
 export interface ClientInput extends Omit<Client, "id" | "orgId" | "createdAt"> {}
 
 export interface VehicleInput extends Omit<Vehicle, "id" | "orgId" | "createdAt"> {}
@@ -302,6 +322,11 @@ export interface DataStore {
 
   listOptions(domain: OptionDomain): Promise<SettingOption[]>;
   listTeam(): Promise<Member[]>;
+  listTeamAll(): Promise<Member[]>;
+  updateOrganization(input: OrganizationInput): Promise<Organization>;
+  addMember(input: MemberInput): Promise<Member>;
+  setMemberRole(id: Id, role: Role): Promise<Member>;
+  setMemberActive(id: Id, active: boolean): Promise<Member>;
 
   listClients(query?: string): Promise<Client[]>;
   getClient(id: Id): Promise<Client | null>;

@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Building2 } from "lucide-react";
+import { OrganizationForm } from "@/components/organization-form";
 import { useData } from "@/components/data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/ui/field";
+import { IconTile } from "@/components/ui/icon-tile";
 import { PageHeader, Skeleton } from "@/components/ui/layout";
 import { initials } from "@/lib/format";
 import type { Member, OptionDomain, SettingOption } from "@/lib/types";
@@ -17,7 +20,7 @@ const domains: Array<{ value: OptionDomain; label: string }> = [
 ];
 
 export default function ConfiguracoesPage() {
-  const { store, revision, refresh } = useData();
+  const { store, revision, refresh, session } = useData();
   const [domain, setDomain] = useState<OptionDomain>("situation");
   const [options, setOptions] = useState<SettingOption[]>([]);
   const [team, setTeam] = useState<Member[]>([]);
@@ -56,9 +59,24 @@ export default function ConfiguracoesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Configurações" title="Listas e equipe" description="Ajuste os valores usados nos formulários da oficina." />
+      <PageHeader
+        eyebrow="Configurações"
+        title="Dados da oficina, listas e equipe"
+        description="Identidade, endereço e os valores usados nos formulários."
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <section className="grid gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
+        <div className="flex items-start gap-3">
+          <IconTile icon={Building2} tone="accent" />
+          <div className="grid gap-1">
+            <h2 className="text-sm font-semibold text-text">Identidade da oficina</h2>
+            <p className="text-xs text-muted">Nome, contato, endereço e logotipo usados no painel.</p>
+          </div>
+        </div>
+        {session ? <OrganizationForm org={session.org} /> : null}
+      </section>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="grid content-start gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
           <div className="grid gap-1">
             <h2 className="text-sm font-semibold text-text">Listas da oficina</h2>

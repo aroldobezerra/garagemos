@@ -61,12 +61,25 @@ const icmsToDb: Record<string, string> = {
 };
 
 export function toOrganization(row: Row): Organization {
+  const address = {
+    cep: str(row.address_cep),
+    street: str(row.address_street),
+    number: str(row.address_number),
+    complement: str(row.address_complement),
+    district: str(row.address_district),
+    city: str(row.address_city),
+    state: str(row.address_state),
+    ibge: str(row.address_ibge),
+  };
   return {
     id: str(row.id),
     name: str(row.name),
     email: str(row.email),
     phone: str(row.phone),
     document: str(row.document),
+    website: str(row.website),
+    address: Object.values(address).some(Boolean) ? address : undefined,
+    logo: str(row.logo),
     createdAt: str(row.created_at),
   };
 }

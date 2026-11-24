@@ -1,5 +1,6 @@
 import {
   DEMO_ORG_ID,
+  emptyAddress,
   seedAccounts,
   seedAppointments,
   seedBudgetItems,
@@ -16,6 +17,7 @@ import {
   seedPhotos,
   seedVehicles,
 } from "./seed";
+import { checkDemoAdminPassword, DEMO_ADMIN_EMAIL } from "./demo-admin";
 import type {
   Approval,
   Appointment,
@@ -33,8 +35,10 @@ import type {
   Id,
   LoginInput,
   Member,
+  MemberInput,
   OnboardingInput,
   OptionDomain,
+  OrganizationInput,
   OrderAnalysis,
   OrderSend,
   Organization,
@@ -44,6 +48,7 @@ import type {
   Payment,
   PaymentInput,
   Photo,
+  Role,
   PhotoInput,
   SendInput,
   ServiceOrder,
@@ -84,7 +89,7 @@ function newId(prefix: string): string {
 
 function freshState(): PersistedState {
   return {
-    orgs: [{ ...seedOrg }],
+    orgs: [{ ...seedOrg, address: { ...emptyAddress, ...seedOrg.address } }],
     members: seedMembers.map((m) => ({ ...m })),
     clients: seedClients.map((c) => ({ ...c, phones: [...c.phones], address: { ...c.address } })),
     vehicles: seedVehicles.map((v) => ({ ...v })),
@@ -173,6 +178,9 @@ export class FakeDataStore implements DataStore {
       email: input.email,
       phone: input.phone,
       document: input.document,
+      website: "",
+      address: { ...emptyAddress },
+      logo: "",
       createdAt: new Date().toISOString(),
     };
     const member: Member = {
@@ -193,6 +201,12 @@ export class FakeDataStore implements DataStore {
   }
 
   async login(input: LoginInput): Promise<Session> {
+    if (input.email.trim().toLowerCase() !== DEMO_ADMIN_EMAIL.toLowerCase() && input.password.length < 6) {
+      throw new Error("Use uma senha com pelo menos 6 caracteres.");
+    }
+    if (!(await checkDemoAdminPassword(input.email, input.password))) {
+      throw new Error("Senha incorreta para esta conta.");
+    }
     const state = this.read();
     let member = state.members.find((m) => m.email.toLowerCase() === input.email.toLowerCase() && m.active);
     if (!member) {
@@ -230,6 +244,79 @@ export class FakeDataStore implements DataStore {
     const state = this.read();
     const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
     return state.members.filter((m) => m.orgId === orgId && m.active);
+  }
+
+  async listTeamAll(): Promise<Member[]> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    return state.members.filter((m) => m.orgId === orgId);
+  }
+
+  async updateOrganization(input: OrganizationInput): Promise<Organization> {
+    const state = this.read();
+    const current = this.current(state);
+    if (!current) throw new Error("Entre na sua conta para continuar.");
+    if (!input.name.trim()) throw new Error("Informe o nome da oficina.");
+    const org: Organization = {
+      ...current.org,
+      name: input.name.trim(),
+      email: input.email.trim(),
+      phone: input.phone.trim(),
+      document: input.document.trim(),
+      website: input.website.trim(),
+      address: { ...input.address },
+      logo: input.logo,
+    };
+    state.orgs = state.orgs.map((item) => (item.id === org.id ? org : item));
+    this.write(state);
+    return org;
+  }
+
+  async addMember(input: MemberInput): Promise<Member> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    const email = input.email.trim().toLowerCase();
+    if (!input.name.trim() || !email || !email.includes("@")) {
+      throw new Error("Informe nome e e-mail válidos.");
+    }
+    if (state.members.some((m) => m.orgId === orgId && m.email.toLowerCase() === email)) {
+      throw new Error("Este e-mail já pertence à equipe.");
+    }
+    const member: Member = {
+      id: newId("mem"),
+      orgId,
+      name: input.name.trim(),
+      email,
+      role: input.role,
+      active: true,
+    };
+    state.members.push(member);
+    this.write(state);
+    return member;
+  }
+
+  async setMemberRole(id: Id, role: Role): Promise<Member> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    const member = state.members.find((m) => m.id === id && m.orgId === orgId);
+    if (!member) throw new Error("Membro não encontrado.");
+    if (member.role === "owner" && role !== "owner") {
+      throw new Error("O dono da oficina mantém o acesso de administrador.");
+    }
+    member.role = role;
+    this.write(state);
+    return { ...member };
+  }
+
+  async setMemberActive(id: Id, active: boolean): Promise<Member> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    const member = state.members.find((m) => m.id === id && m.orgId === orgId);
+    if (!member) throw new Error("Membro não encontrado.");
+    if (!active && member.role === "owner") throw new Error("O dono da oficina não pode ser desativado.");
+    member.active = active;
+    this.write(state);
+    return { ...member };
   }
 
   async listClients(query = ""): Promise<Client[]> {

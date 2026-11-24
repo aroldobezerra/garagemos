@@ -1,4 +1,6 @@
+import { DEMO_ADMIN_EMAIL, DEMO_ADMIN_NAME } from "./demo-admin";
 import type {
+  Address,
   Appointment,
   BudgetItem,
   CatalogItem,
@@ -18,17 +20,40 @@ import type {
 
 export const DEMO_ORG_ID = "org_demo";
 
+export const emptyAddress: Address = {
+  cep: "",
+  street: "",
+  number: "",
+  complement: "",
+  district: "",
+  city: "",
+  state: "",
+  ibge: "",
+};
+
 export const seedOrg: Organization = {
   id: DEMO_ORG_ID,
   name: "Oficina Horizonte",
   email: "contato@oficinahorizonte.example",
   phone: "(11) 4000-2000",
   document: "12.345.678/0001-90",
+  website: "",
+  address: {
+    cep: "01310-100",
+    street: "Avenida Paulista",
+    number: "1000",
+    complement: "",
+    district: "Bela Vista",
+    city: "São Paulo",
+    state: "SP",
+    ibge: "3550308",
+  },
+  logo: "",
   createdAt: "2026-01-10T09:00:00-03:00",
 };
 
 export const seedMembers: Member[] = [
-  { id: "mem_owner", orgId: DEMO_ORG_ID, name: "Aroldo Bezerra", email: "aroldo@example.com", role: "owner", active: true },
+  { id: "mem_owner", orgId: DEMO_ORG_ID, name: DEMO_ADMIN_NAME, email: DEMO_ADMIN_EMAIL, role: "owner", active: true },
   { id: "mem_ana", orgId: DEMO_ORG_ID, name: "Ana Souza", email: "ana@example.com", role: "manager", active: true },
   { id: "mem_joao", orgId: DEMO_ORG_ID, name: "João Ribeiro", email: "joao@example.com", role: "technician", active: true },
   { id: "mem_lia", orgId: DEMO_ORG_ID, name: "Lia Martins", email: "lia@example.com", role: "technician", active: true },

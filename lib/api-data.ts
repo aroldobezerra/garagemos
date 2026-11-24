@@ -14,8 +14,11 @@ import type {
   Id,
   LoginInput,
   Member,
+  MemberInput,
   OnboardingInput,
   OptionDomain,
+  Organization,
+  OrganizationInput,
   OrderAnalysis,
   OrderSend,
   PartRequest,
@@ -35,6 +38,7 @@ import type {
   Vehicle,
   VehicleInput,
   OrderStatus,
+  Role,
 } from "@/lib/types";
 
 async function readError(response: Response): Promise<string> {
@@ -124,6 +128,26 @@ export const apiDataStore: DataStore = {
 
   listTeam() {
     return request<Member[]>("/settings/team");
+  },
+
+  listTeamAll() {
+    return request<Member[]>("/settings/team?all=true");
+  },
+
+  updateOrganization(input: OrganizationInput) {
+    return request<Organization>("/settings/organization", json("PATCH", input));
+  },
+
+  addMember(input: MemberInput) {
+    return request<Member>("/settings/team", json("POST", input));
+  },
+
+  setMemberRole(id: Id, role: Role) {
+    return request<Member>(`/settings/team/${id}`, json("PATCH", { role }));
+  },
+
+  setMemberActive(id: Id, active: boolean) {
+    return request<Member>(`/settings/team/${id}`, json("PATCH", { active }));
   },
 
   listClients(search) {
