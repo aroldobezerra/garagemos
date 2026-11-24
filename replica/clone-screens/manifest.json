@@ -1,0 +1,194 @@
+[
+  {
+    "name": "01-landing",
+    "route": "/",
+    "label": "desktop",
+    "width": 1440,
+    "file": "01-landing-desktop.png",
+    "bytes": 54532
+  },
+  {
+    "name": "02-dashboard",
+    "route": "/dashboard",
+    "label": "desktop",
+    "width": 1440,
+    "file": "02-dashboard-desktop.png",
+    "bytes": 96367
+  },
+  {
+    "name": "03-clientes",
+    "route": "/clientes",
+    "label": "desktop",
+    "width": 1440,
+    "file": "03-clientes-desktop.png",
+    "bytes": 62726
+  },
+  {
+    "name": "04-veiculos",
+    "route": "/veiculos",
+    "label": "desktop",
+    "width": 1440,
+    "file": "04-veiculos-desktop.png",
+    "bytes": 60607
+  },
+  {
+    "name": "05-ordens",
+    "route": "/ordens-de-servico",
+    "label": "desktop",
+    "width": 1440,
+    "file": "05-ordens-desktop.png",
+    "bytes": 72626
+  },
+  {
+    "name": "06-ordem-detalhe",
+    "route": "/ordens-de-servico/os_402",
+    "label": "desktop",
+    "width": 1440,
+    "file": "06-ordem-detalhe-desktop.png",
+    "bytes": 91592
+  },
+  {
+    "name": "07-orcamento",
+    "route": "/ordens-de-servico/os_402/itens",
+    "label": "desktop",
+    "width": 1440,
+    "file": "07-orcamento-desktop.png",
+    "bytes": 84533
+  },
+  {
+    "name": "08-checklist",
+    "route": "/ordens-de-servico/os_402/checklists",
+    "label": "desktop",
+    "width": 1440,
+    "file": "08-checklist-desktop.png",
+    "bytes": 88761
+  },
+  {
+    "name": "09-kanban",
+    "route": "/kanban",
+    "label": "desktop",
+    "width": 1440,
+    "file": "09-kanban-desktop.png",
+    "bytes": 68812
+  },
+  {
+    "name": "10-agenda",
+    "route": "/agenda",
+    "label": "desktop",
+    "width": 1440,
+    "file": "10-agenda-desktop.png",
+    "bytes": 71436
+  },
+  {
+    "name": "11-contas",
+    "route": "/financeiro/contas",
+    "label": "desktop",
+    "width": 1440,
+    "file": "11-contas-desktop.png",
+    "bytes": 79705
+  },
+  {
+    "name": "12-configuracoes",
+    "route": "/configuracoes",
+    "label": "desktop",
+    "width": 1440,
+    "file": "12-configuracoes-desktop.png",
+    "bytes": 93722
+  },
+  {
+    "name": "01-landing",
+    "route": "/",
+    "label": "mobile",
+    "width": 390,
+    "file": "01-landing-mobile.png",
+    "bytes": 44329
+  },
+  {
+    "name": "02-dashboard",
+    "route": "/dashboard",
+    "label": "mobile",
+    "width": 390,
+    "file": "02-dashboard-mobile.png",
+    "bytes": 29807
+  },
+  {
+    "name": "03-clientes",
+    "route": "/clientes",
+    "label": "mobile",
+    "width": 390,
+    "file": "03-clientes-mobile.png",
+    "bytes": 26401
+  },
+  {
+    "name": "04-veiculos",
+    "route": "/veiculos",
+    "label": "mobile",
+    "width": 390,
+    "file": "04-veiculos-mobile.png",
+    "bytes": 26832
+  },
+  {
+    "name": "05-ordens",
+    "route": "/ordens-de-servico",
+    "label": "mobile",
+    "width": 390,
+    "file": "05-ordens-mobile.png",
+    "bytes": 32307
+  },
+  {
+    "name": "06-ordem-detalhe",
+    "route": "/ordens-de-servico/os_402",
+    "label": "mobile",
+    "width": 390,
+    "file": "06-ordem-detalhe-mobile.png",
+    "bytes": 32729
+  },
+  {
+    "name": "07-orcamento",
+    "route": "/ordens-de-servico/os_402/itens",
+    "label": "mobile",
+    "width": 390,
+    "file": "07-orcamento-mobile.png",
+    "bytes": 31014
+  },
+  {
+    "name": "08-checklist",
+    "route": "/ordens-de-servico/os_402/checklists",
+    "label": "mobile",
+    "width": 390,
+    "file": "08-checklist-mobile.png",
+    "bytes": 40216
+  },
+  {
+    "name": "09-kanban",
+    "route": "/kanban",
+    "label": "mobile",
+    "width": 390,
+    "file": "09-kanban-mobile.png",
+    "bytes": 31697
+  },
+  {
+    "name": "10-agenda",
+    "route": "/agenda",
+    "label": "mobile",
+    "width": 390,
+    "file": "10-agenda-mobile.png",
+    "bytes": 35201
+  },
+  {
+    "name": "11-contas",
+    "route": "/financeiro/contas",
+    "label": "mobile",
+    "width": 390,
+    "file": "11-contas-mobile.png",
+    "bytes": 29627
+  },
+  {
+    "name": "12-configuracoes",
+    "route": "/configuracoes",
+    "label": "mobile",
+    "width": 390,
+    "file": "12-configuracoes-mobile.png",
+    "bytes": 40337
+  }
+]

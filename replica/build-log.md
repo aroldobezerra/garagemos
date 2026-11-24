@@ -47,9 +47,19 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - Formulários usam React Hook Form + zod, `defaultValues` completos e `useWatch`.
 - Integrações externas (placa, storage, e-mail, WhatsApp, PIX, fiscal) ficam fora do slice central e aparecem como `partial` ou `no`.
 
-## Pendências de validação
+## Validação final
 
-- `npm install` ainda não gerou `package-lock.json` nem `.bin/tsc` no último check.
-- `npm run typecheck` e `npm run build` não rodaram até o fim.
+- `npm install` concluído: `package-lock.json` e `node_modules/.bin/tsc` presentes.
+- `npm run typecheck`: passou sem erros após correção de tipagem dos formulários, schemas numéricos e mapeamento de opções do checklist.
+- `npm run build`: passou (38 páginas estáticas geradas). O aviso de lockfiles múltiplos foi removido com `outputFileTracingRoot: process.cwd()`.
 - Contraste rerodado em 24 pares: 0 falhas AA (inclui `overlay` nos tokens).
-- Screenshots de 390 px e 1440 px precisam ser capturados em `replica/clone-screens/`.
+- Login de demonstração validado no navegador: qualquer senha com 6 caracteres entra no dashboard.
+- Smoke test do fluxo central no Chrome headless: 9/9 verificações — login, abertura de ordem, item de R$ 240,00, aprovação, negociação com 10% (R$ 216,00), pagamento, envio registrado, persistência da ordem e zero erros de página.
+- 24 screenshots capturados em `replica/clone-screens/` (12 telas em 1440×900 e 390×844), com `manifest.json`; nenhuma página apresentou erro de runtime.
+- Commits por grupo criados: documentação, dados e shell, acesso, cadastros, ciclo central, execução, operação, relatórios, rotas reservadas e correções de build.
+
+## Próximas fases
+
+- `/replica-backend`: substituir `lib/fake-data.ts` pelo backend real mantendo o contrato `DataStore`.
+- `/replica-test`: cobrir fluxos e estados com testes automatizados.
+- Antes de comercializar: confirmar os termos de uso do sistema original e concluir `/replica-brand`.
