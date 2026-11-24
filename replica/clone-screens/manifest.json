@@ -190,5 +190,45 @@
     "width": 390,
     "file": "12-configuracoes-mobile.png",
     "bytes": 40337
+  },
+  {
+    "name": "25-entrar-garagemos",
+    "route": "/entrar",
+    "label": "desktop",
+    "width": 1440,
+    "file": "25-entrar-garagemos-desktop.png",
+    "bytes": 25666
+  },
+  {
+    "name": "26-dashboard-garagemos",
+    "route": "/dashboard",
+    "label": "desktop",
+    "width": 1440,
+    "file": "26-dashboard-garagemos-desktop.png",
+    "bytes": 82345
+  },
+  {
+    "name": "27-admin",
+    "route": "/admin",
+    "label": "desktop",
+    "width": 1440,
+    "file": "27-admin-desktop.png",
+    "bytes": 85376
+  },
+  {
+    "name": "28-configuracoes",
+    "route": "/configuracoes",
+    "label": "desktop",
+    "width": 1440,
+    "file": "28-configuracoes-desktop.png",
+    "bytes": 118325
+  },
+  {
+    "name": "29-veiculo-novo",
+    "route": "/veiculos/novo",
+    "label": "desktop",
+    "width": 1440,
+    "file": "29-veiculo-novo-desktop.png",
+    "bytes": 72533
   }
 ]

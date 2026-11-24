@@ -92,6 +92,20 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - `npm run typecheck`: passou. `npm run test:e2e`: 11/11 testes aprovados na porta 3101.
 - Matriz `replica/features.csv` e sistema de tokens em `replica/design/` atualizados.
 
+## Rodada 7 — GaragemOS, admin, identidade e catálogo
+
+- Nome próprio **GaragemOS** em `lib/brand.ts`, metadata, landing, sidebar e páginas de acesso; nome da oficina continua sendo dado do tenant.
+- `/entrar` e `/comecar` passaram a usar cartões compactos (`max-w-auth` / `max-w-onboarding`), fundo pontilhado por token e ícone de domínio; sem checkbox “manter conectado” e sem cópia do original.
+- Novo `/admin`: somente `owner` vê o painel; convite de membro, perfis gestor/mecânico, ativação/desativação e resumo da oficina. A conta semeada do protótipo usa hash PBKDF2 em `lib/demo-admin.ts` — a senha em claro não está no repositório.
+- `Organization` ganhou `website`, `address` e `logo`. Formulário compartilhado em `components/organization-form.tsx` aparece em `/configuracoes`; o mesmo contrato foi espelhado em `DataStore`, API, mappers e `supabase/migrations/0003_admin_profile.sql`.
+- `lib/vehicle-catalog.ts` traz 20 montadoras e modelos públicos; `/veiculos/novo` usa `datalist` com `useWatch` para trocar as sugestões de modelo. Entrada livre continua permitida.
+- `IconTile` centraliza os blocos de cor por domínio; dashboard, landing e cards do admin usam acentos suaves e microinterações. Nenhum hex ou px direto entrou nos componentes.
+- Tokens novos: `--color-grid`, `--layout-grid-size`, `--layout-grid-dot`, `--layout-auth-max`, `--layout-onboarding-max`; `contrast.mjs` segue com 24 pares claros e 25 escuros, 0 falhas AA.
+- Team/oficina no backend: `listTeamAll`, `updateOrganization`, `addMember`, `setMemberRole` e `setMemberActive` em `api-data.ts`, `fake-data.ts` e `router.ts`; convite real usa `inviteUserByEmail` com chave de serviço apenas no servidor.
+- `npm run typecheck`: passou. `npm run build`: passou com 40 páginas, 14 rotas de API e middleware. A primeira tentativa falhou por cache stale de `.next` no ícone; limpar o diretório resolveu.
+- Specs novas F12 (admin, restrição, endereço e catálogo) e F13 (capturas). 5 imagens adicionadas ao manifesto: entrar, dashboard, admin, configurações e veículo novo.
+- `npm run test:e2e`: 17/17 testes aprovados na porta 3101, com axe, zero erros de console/runtime e zero respostas 5xx.
+
 ## Próximas fases
 
 - Preencher `.env.local` com as próprias chaves e validar o modo API em test mode.

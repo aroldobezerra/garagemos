@@ -69,3 +69,9 @@ Transferencias entre contas,billing,could,yes,no,S24 - sem operacao de transfere
 App mobile Android/iOS,platform,could,yes,no,Referencia da App Store - web responsiva primeiro
 Sidebar compacta com nav por secoes,interface,could,no,yes,Nova no clone - icones e rotulos curtos com item ativo marcado
 Tema escuro com alternador manual,interface,could,no,yes,Nova no clone - claro permanece padrao e preferencia salva no navegador
+Nome proprio GaragemOS,brand,could,no,yes,Nome escolhido no clone - checks formais de marca e dominio pendentes
+Login compacto com brand e fundo pontilhado,interface,could,no,yes,Cartao max-w-auth - sem checkbox manter conectado e sem copia do original
+Painel admin da oficina com equipe e permissoes,settings,must,no,yes,SADM - somente owner - convites por e-mail no backend
+Endereco e logotipo da oficina,settings,must,no,yes,Formulario compartilhado em configuracoes e admin - colunas proprias no banco
+Base de montadoras e modelos no cadastro de veiculo,vehicles,should,no,yes,Datalist local com entrada livre - sem API externa
+Tiles de icones por dominio e cards com acento,interface,could,no,yes,Cores vem dos tokens - contraste AA validado nas duas paletas

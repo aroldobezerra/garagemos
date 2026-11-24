@@ -105,6 +105,21 @@ violação axe na tela principal do fluxo.
 - **F11-E1** (manual): navegação por teclado no alternador, armazenamento bloqueado, dispositivo com `prefers-color-scheme` diferente e menu mobile com a barra compacta.
 - Estado: sidebar compacta com rótulos curtos e item ativo marcado; o tema claro continua como padrão.
 
+## F12 — Admin, identidade e catálogo
+
+- **F12-H1** (auto): conta nova (owner) → `/admin` → convidar mecânico → membro aparece na lista; axe sem violações.
+- **F12-H2** (auto): login demo (mecânico) → `/admin` mostra “Acesso restrito” e link de volta; nenhuma ação de owner é exposta.
+- **F12-H3** (auto): conta nova → `/configuracoes` → preencher CEP, rua, número, cidade e UF → salvar → recarregar e confirmar persistência.
+- **F12-H4** (auto): login demo → `/veiculos/novo` → marca “Toyota” sugere modelos → salvar veículo com placa livre e cair na nova ordem.
+- **F12-E1** (manual): logotipo acima de 200 KB, arquivo que não é imagem, e-mail duplicado na equipe e troca de perfil do dono.
+- **F12-N1** (manual): convite real no backend depende de chaves próprias; o modo demo apenas registra o membro localmente.
+
+## F13 — capturas de evidência
+
+- **F13-H1** (auto): captura `/entrar`, `/dashboard`, `/admin` e `/configuracoes` em 1440×900 e atualiza `replica/clone-screens/manifest.json`.
+- **F13-H2** (auto): captura `/veiculos/novo` com a marca “Toyota” e as sugestões de modelo visíveis.
+- As imagens ficam em `replica/clone-screens/`; nenhuma captura é feita contra o sistema original.
+
 ## Cobertura automatizada
 
 | Fluxo | Spec | Status |
@@ -114,7 +129,9 @@ violação axe na tela principal do fluxo.
 | F03 | `e2e/f03-search.spec.ts` | 3 testes aprovados |
 | F05 | `e2e/f05-parts.spec.ts` | 1 teste aprovado |
 | F09 | `e2e/f09-negotiation.spec.ts` | 2 testes aprovados |
-| F11 | `e2e/f11-theme.spec.ts` | implementado |
+| F11 | `e2e/f11-theme.spec.ts` | 1 teste aprovado |
+| F12 | `e2e/f12-admin-catalogo.spec.ts` | 4 testes aprovados |
+| F13 | `e2e/f13-screens.spec.ts` | 2 testes aprovados |
 | F04, F06, F07, F08, F10 | — | manual / fora do slice |
 
 ## Execução
@@ -128,6 +145,7 @@ O script compila a aplicação antes de testar e o Playwright sobe `next start` 
 resposta 5xx e violação axe, e espera a hidratação antes de interagir. Em CI, instale o Chrome ou
 troque o `channel` por `chromium` após `npx playwright install chromium`.
 
-Resultado da rodada final: 11/11 testes aprovados em aproximadamente 2,6 minutos, com build de
-produção e 39 páginas gerados. O teste F11 também confirma sidebar abaixo de 200 px e ausência de
-overflow horizontal nos dois temas. Bugs encontrados e corrigidos: `replica/bugs.md`.
+Resultado da rodada final: 17/17 testes aprovados, com build de produção e 40 páginas geradas.
+F11 confirma sidebar abaixo de 200 px e ausência de overflow horizontal nos dois temas; F12 cobre
+owner, acesso restrito, persistência de endereço e catálogo de modelos; F13 atualiza as capturas.
+Bugs encontrados e corrigidos: `replica/bugs.md`.
