@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  BarChart3,
+  CalendarDays,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Plus,
+  Search,
+  Settings,
+  Users,
+  Wrench,
+  X,
+} from "lucide-react";
+import { useData } from "./data-provider";
+import { Button } from "./ui/button";
+import { cn, initials } from "@/lib/format";
+import { SCREENS } from "@/lib/screens";
+
+const nav = [
+  {
+    label: "Operação",
+    items: [
+      { id: "D01", icon: LayoutDashboard },
+      { id: "S18", icon: CalendarDays },
+      { id: "S17", icon: ClipboardList },
+    ],
+  },
+  {
+    label: "Cadastros",
+    items: [
+      { id: "S04", icon: Users },
+      { id: "S06", icon: Wrench },
+    ],
+  },
+  {
+    label: "Atendimento",
+    items: [
+      { id: "S09", icon: ClipboardList },
+      { id: "S10", icon: Plus },
+    ],
+  },
+  {
+    label: "Catálogo",
+    items: [
+      { id: "S20", icon: Wrench },
+      { id: "S21", icon: Package },
+    ],
+  },
+  {
+    label: "Finanças",
+    items: [
+      { id: "S24", icon: BarChart3 },
+      { id: "S25", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Relatórios",
+    items: [{ id: "S28", icon: BarChart3 }],
+  },
+  {
+    label: "Configurações",
+    items: [{ id: "S29", icon: Settings }],
+  },
+];
+
+function href(id: string, fallback = "#"): string {
+  return SCREENS.find((screen) => screen.id === id)?.path ?? fallback;
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { ready, session, setSession, store, refresh } = useData();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (ready && !session) router.replace("/entrar");
+  }, [ready, session, router]);
+
+  if (!ready || !session) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg">
+        <p role="status" className="text-sm text-muted">Preparando a oficina…</p>
+      </div>
+    );
+  }
+
+  async function signOut() {
+    await store.logout();
+    setSession(null);
+    refresh();
+    router.replace("/entrar");
+  }
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-accent"
+      >
+        Ir para o conteúdo
+      </a>
+
+      <header className="fixed inset-x-0 top-0 z-30 flex h-header items-center gap-4 border-b border-border bg-surface px-4">
+        <button
+          type="button"
+          className="inline-flex h-input-sm w-input-sm items-center justify-center rounded-sm text-text lg:hidden"
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          aria-controls="menu-principal"
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+        </button>
+
+        <Link href="/dashboard" className="text-base font-bold text-text">
+          Gestão de Oficina
+        </Link>
+
+        <form
+          className="relative ml-auto hidden w-search sm:block"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            router.push(`/ordens-de-servico?q=${encodeURIComponent(query)}`);
+            setOpen(false);
+          }}
+        >
+          <label htmlFor="busca-global" className="sr-only">Buscar ordens</label>
+          <Search aria-hidden="true" className="absolute left-3 top-2 text-muted" />
+          <input
+            id="busca-global"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar ordens, placas ou clientes"
+            className="h-input-md w-full rounded-sm border border-border-input bg-surface pl-8 pr-3 text-sm"
+          />
+        </form>
+
+        <Button size="sm" className="hidden sm:inline-flex" onClick={() => router.push("/ordens-de-servico/novo")}>
+          <Plus aria-hidden="true" />
+          Nova ordem
+        </Button>
+
+        <div className="hidden items-center gap-2 border-l border-border pl-4 sm:flex">
+          <span
+            aria-hidden="true"
+            className="flex h-input-sm w-input-sm items-center justify-center rounded-pill bg-accent-surface text-xs font-semibold text-accent"
+          >
+            {initials(session.member.name)}
+          </span>
+          <span className="text-sm text-text">{session.member.name}</span>
+          <button
+            type="button"
+            onClick={signOut}
+            className="inline-flex h-input-sm w-input-sm items-center justify-center rounded-sm text-muted hover:bg-surface-muted hover:text-danger"
+            aria-label="Sair da conta"
+            title="Sair da conta"
+          >
+            <LogOut aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      {open && (
+        <button
+          type="button"
+          aria-label="Fechar menu"
+          className="fixed inset-0 z-30 bg-overlay lg:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      <aside
+        id="menu-principal"
+        className={cn(
+          "fixed bottom-0 left-0 top-header z-40 w-sidebar overflow-y-auto border-r border-border bg-surface px-4 py-6 transition-transform duration-base ease-brand",
+          open ? "translate-x-0" : "-translate-x-full",
+          "lg:translate-x-0",
+        )}
+      >
+        <nav aria-label="Principal" className="grid gap-6">
+          {nav.map((group) => (
+            <div key={group.label} className="grid gap-1">
+              <p className="px-3 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</p>
+              {group.items.map(({ id, icon: Icon }) => {
+                const target = href(id);
+                const active = pathname === target || (target !== "/dashboard" && pathname.startsWith(`${target}/`));
+                const label = SCREENS.find((screen) => screen.id === id)?.title ?? id;
+                return (
+                  <Link
+                    key={id}
+                    href={target}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      "flex h-row items-center gap-3 rounded-sm px-3 text-sm",
+                      active ? "bg-accent-surface font-semibold text-accent" : "text-muted hover:bg-surface-muted hover:text-text",
+                    )}
+                  >
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <p className="mt-8 px-3 text-xs text-muted">{session.org.name}</p>
+      </aside>
+
+      <main id="conteudo" className="px-4 pb-12 pt-header lg:pl-sidebar">
+        <div className="mx-auto w-full max-w-content py-6">{children}</div>
+      </main>
+    </div>
+  );
+}
