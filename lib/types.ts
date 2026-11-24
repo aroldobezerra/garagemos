@@ -277,6 +277,8 @@ export interface OnboardingInput {
   email: string;
   phone: string;
   document: string;
+  /** Usado somente pelo backend real; o modo demo ignora. */
+  password?: string;
 }
 
 export interface LoginInput {

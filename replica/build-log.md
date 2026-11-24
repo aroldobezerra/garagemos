@@ -58,8 +58,22 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - 24 screenshots capturados em `replica/clone-screens/` (12 telas em 1440×900 e 390×844), com `manifest.json`; nenhuma página apresentou erro de runtime.
 - Commits por grupo criados: documentação, dados e shell, acesso, cadastros, ciclo central, execução, operação, relatórios, rotas reservadas e correções de build.
 
+## Rodada 4 — backend real
+
+- Migrations em `supabase/migrations/0001_schema.sql` e `0002_backend_functions.sql`; seed fictício em `supabase/seed.sql`.
+- Scripts `npm run db:migrate` e `npm run db:seed` com `DATABASE_URL`.
+- Supabase Auth com cookies http-only, onboarding com senha, login, logout e `GET /api/data/me`.
+- `lib/api/router.ts` implementa todas as operações do `DataStore`; `lib/api-data.ts` é o adaptador HTTP.
+- `components/data-provider.tsx` escolhe store real ou demo por `NEXT_PUBLIC_USE_API` sem mudar telas.
+- RLS por `org_id`, papéis verificados no servidor, custos fora dos DTOs, numeração com lock, links HMAC, webhook Stripe idempotente, cron com segredo e Storage privado.
+- Resend para e-mail; WhatsApp/SMS não são simulados como entregues.
+- `.env.example`, `vercel.json` e `replica/backend.md` documentam chaves, rotas e pendências.
+- Matriz `replica/features.csv` atualizada com o que passou a existir no backend.
+- `npm run typecheck`: passou. `npm run build`: passou com 14 rotas de API e middleware.
+- Validação ponta a ponta com Supabase/Stripe/Resend ficou pendente: nenhuma chave foi fornecida.
+
 ## Próximas fases
 
-- `/replica-backend`: substituir `lib/fake-data.ts` pelo backend real mantendo o contrato `DataStore`.
-- `/replica-test`: cobrir fluxos e estados com testes automatizados.
+- Preencher `.env.local` com as próprias chaves e validar o modo API em test mode.
+- `/replica-test`: cobrir fluxos e rotas com testes automatizados.
 - Antes de comercializar: confirmar os termos de uso do sistema original e concluir `/replica-brand`.

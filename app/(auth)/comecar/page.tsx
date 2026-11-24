@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -19,15 +20,17 @@ const schema = z.object({
   document: z.string().refine((value) => [11, 14].includes(onlyDigits(value).length), {
     message: "Use um CPF ou CNPJ válido.",
   }),
+  password: z.string().min(8, "Use uma senha com pelo menos 8 caracteres."),
 });
 
 type Values = z.infer<typeof schema>;
 
-const defaults: Values = { name: "", email: "", phone: "", document: "" };
+const defaults: Values = { name: "", email: "", phone: "", document: "", password: "" };
 
 export default function ComeçarPage() {
   const router = useRouter();
   const { store, setSession, refresh } = useData();
+  const [formError, setFormError] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -36,10 +39,15 @@ export default function ComeçarPage() {
   const { isSubmitting, errors } = form.formState;
 
   async function onSubmit(values: Values) {
-    const session = await store.onboarding(values);
-    setSession(session);
-    refresh();
-    router.push("/dashboard");
+    setFormError("");
+    try {
+      const session = await store.onboarding(values);
+      setSession(session);
+      refresh();
+      router.push("/dashboard");
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Não foi possível criar a conta.");
+    }
   }
 
   return (
@@ -51,6 +59,12 @@ export default function ComeçarPage() {
             <h1 className="text-xl font-bold text-text">Crie a conta da sua oficina</h1>
             <p className="text-sm text-muted">Sem cartão. Você já sai com o primeiro atendimento pronto para abrir.</p>
           </div>
+
+          {formError ? (
+            <p role="alert" className="rounded-md border border-danger bg-danger-surface px-3 py-2 text-sm text-danger">
+              {formError}
+            </p>
+          ) : null}
 
           <form id={FORM_ID} className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <InputField
@@ -81,6 +95,14 @@ export default function ComeçarPage() {
               placeholder="Somente números ou com máscara"
               error={errors.document?.message}
               {...form.register("document")}
+            />
+            <InputField
+              label="Senha"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Pelo menos 8 caracteres"
+              error={errors.password?.message}
+              {...form.register("password")}
             />
             <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
               Criar conta e começar

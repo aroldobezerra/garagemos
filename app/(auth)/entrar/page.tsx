@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -20,9 +21,12 @@ type Values = z.infer<typeof schema>;
 
 const defaults: Values = { email: "", password: "" };
 
+const isDemo = process.env.NEXT_PUBLIC_USE_API !== "true";
+
 export default function EntrarPage() {
   const router = useRouter();
   const { store, setSession, refresh } = useData();
+  const [loginError, setLoginError] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -31,10 +35,15 @@ export default function EntrarPage() {
   const { isSubmitting, errors } = form.formState;
 
   async function onSubmit(values: Values) {
-    const session = await store.login(values);
-    setSession(session);
-    refresh();
-    router.push("/dashboard");
+    setLoginError("");
+    try {
+      const session = await store.login(values);
+      setSession(session);
+      refresh();
+      router.push("/dashboard");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "Não foi possível entrar.");
+    }
   }
 
   return (
@@ -43,8 +52,18 @@ export default function EntrarPage() {
         <div className="grid gap-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">Acesso</p>
           <h1 className="text-xl font-bold text-text">Entre na sua oficina</h1>
-          <p className="text-sm text-muted">Use o e-mail da conta. Nesta versão de demonstração, qualquer senha com 6 caracteres funciona.</p>
+          <p className="text-sm text-muted">
+            {isDemo
+              ? "Use o e-mail da conta. No modo demonstração, qualquer senha com 6 caracteres funciona."
+              : "Use o e-mail e a senha da sua conta."}
+          </p>
         </div>
+
+        {loginError ? (
+          <p role="alert" className="rounded-md border border-danger bg-danger-surface px-3 py-2 text-sm text-danger">
+            {loginError}
+          </p>
+        ) : null}
 
         <form id={FORM_ID} className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <InputField

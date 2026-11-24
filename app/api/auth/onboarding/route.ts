@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { ensureOrganization } from "@/lib/api/onboarding";
+import { ok, parseBody, problem } from "@/lib/http";
+import { rateLimit, clientKey } from "@/lib/rate-limit";
+import { getSupabaseServer } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const schema = z.object({
+  name: z.string().min(3),
+  email: z.string().email(),
+  phone: z.string().min(8),
+  document: z.string().min(11),
+  password: z.string().min(8, "Use uma senha com pelo menos 8 caracteres."),
+});
+
+export async function POST(request: Request) {
+  try {
+    rateLimit(clientKey(request, "onboarding"), 5, 3_600_000);
+    const input = await parseBody(request, schema);
+    const supabase = await getSupabaseServer();
+    const onboarding = {
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      document: input.document,
+    };
+    const { error } = await supabase.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: { data: { onboarding, full_name: input.name } },
+    });
+    if (error) {
+      const message = /already registered|já cadastrado|já registrado/i.test(error.message)
+        ? "Este e-mail já possui uma conta. Entre para continuar."
+        : "Não foi possível criar a conta. Confira os dados informados.";
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return ok({ needsConfirmation: true });
+
+    // Cria oficina e vínculo de owner. O e-mail ainda pode precisar de confirmação,
+    // mas a oficina já fica pronta para quando a sessão for restabelecida.
+    await ensureOrganization(userData.user, onboarding);
+    return ok({ needsConfirmation: false });
+  } catch (error) {
+    return problem(error);
+  }
+}
