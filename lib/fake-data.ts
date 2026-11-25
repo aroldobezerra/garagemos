@@ -18,6 +18,7 @@ import {
   seedVehicles,
 } from "./seed";
 import { checkDemoAdminPassword, DEMO_ADMIN_EMAIL } from "./demo-admin";
+import { DEMO_LOGIN_EMAIL } from "./demo-account";
 import type {
   Approval,
   Appointment,
@@ -201,24 +202,29 @@ export class FakeDataStore implements DataStore {
   }
 
   async login(input: LoginInput): Promise<Session> {
-    if (input.email.trim().toLowerCase() !== DEMO_ADMIN_EMAIL.toLowerCase() && input.password.length < 6) {
+    const email = input.email.trim().toLowerCase();
+    if (email !== DEMO_ADMIN_EMAIL.toLowerCase() && input.password.length < 6) {
       throw new Error("Use uma senha com pelo menos 6 caracteres.");
     }
     if (!(await checkDemoAdminPassword(input.email, input.password))) {
       throw new Error("Senha incorreta para esta conta.");
     }
     const state = this.read();
-    let member = state.members.find((m) => m.email.toLowerCase() === input.email.toLowerCase() && m.active);
+    const isDemoOwner = email === DEMO_LOGIN_EMAIL;
+    let member = state.members.find((m) => m.email.toLowerCase() === email && m.active);
     if (!member) {
       member = {
         id: newId("mem"),
         orgId: DEMO_ORG_ID,
         name: titleFromEmail(input.email),
         email: input.email,
-        role: "technician",
+        role: isDemoOwner ? "owner" : "technician",
         active: true,
       };
       state.members.push(member);
+    } else if (isDemoOwner && member.role !== "owner") {
+      // Estado antigo pode ter criado a conta demo como técnica; normaliza no login.
+      member.role = "owner";
     }
     const org = state.orgs.find((o) => o.id === member!.orgId) ?? state.orgs[0]!;
     state.sessionOrgId = org.id;

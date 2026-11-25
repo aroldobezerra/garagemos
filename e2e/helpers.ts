@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { DEMO_LOGIN_EMAIL, DEMO_TECHNICIAN_EMAIL } from "../lib/demo-account";
 
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -46,13 +47,18 @@ export async function reload(page: Page): Promise<void> {
   await waitForHydration(page);
 }
 
-export async function login(page: Page): Promise<void> {
+export async function login(page: Page, email = DEMO_LOGIN_EMAIL): Promise<void> {
   await visit(page, "/entrar");
-  await page.getByLabel("E-mail").fill("demo@oficina.com");
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill("123456");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL("**/dashboard");
   await waitForHydration(page);
+}
+
+/** Membro sem permissão de dono, usado para verificar a tela de acesso restrito. */
+export async function loginTechnician(page: Page): Promise<void> {
+  await login(page, DEMO_TECHNICIAN_EMAIL);
 }
 
 /** Cria uma conta própria de testes: o onboarding sempre gera um membro owner. */
