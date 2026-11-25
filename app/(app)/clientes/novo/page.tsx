@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useData } from "@/components/data-provider";
+import { useCepLookup } from "@/components/use-cep-lookup";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField, TextareaField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/layout";
@@ -73,6 +74,7 @@ export default function NovoClientePage() {
   const router = useRouter();
   const { store, refresh } = useData();
   const [tab, setTab] = useState<Tab>("Dados básicos");
+  const [cepMessage, setCepMessage] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -81,6 +83,13 @@ export default function NovoClientePage() {
   const { errors, isSubmitting } = form.formState;
   const { reset } = form;
   const personType = useWatch({ control: form.control, name: "personType" });
+  useCepLookup({
+    control: form.control,
+    setValue: form.setValue,
+    cepPath: "address.cep",
+    addressPrefix: "address",
+    onFound: () => setCepMessage("Endereço preenchido pelo CEP."),
+  });
 
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("cliente");
@@ -231,7 +240,12 @@ export default function NovoClientePage() {
               hidden={tab !== "Endereço"}
               className="grid gap-4 sm:grid-cols-2"
             >
-              <InputField label="CEP" error={errors.address?.cep?.message} {...form.register("address.cep")} />
+              <InputField
+                label="CEP"
+                hint={cepMessage || "Digite 8 dígitos para preencher o endereço quando disponível."}
+                error={errors.address?.cep?.message}
+                {...form.register("address.cep")}
+              />
               <InputField label="Código IBGE" hint="Código do município." error={errors.address?.ibge?.message} {...form.register("address.ibge")} />
               <InputField label="Rua / avenida" fieldClassName="sm:col-span-2" error={errors.address?.street?.message} {...form.register("address.street")} />
               <InputField label="Número" error={errors.address?.number?.message} {...form.register("address.number")} />

@@ -2,6 +2,16 @@
 
 Nenhum bug funcional do fluxo central permanece aberto após a rodada final de testes automatizados.
 
+## Corrigidos nesta rodada (feedback 02–08)
+
+- **Admin sem acesso (02):** a conta `demo@oficina.com` era criada como técnica no modo demo, então o link Admin nunca aparecia. O login demo agora usa perfil `owner` e normaliza estados antigos; um técnico separado mantém cobertura da tela “Acesso restrito”.
+- **Tema claro sem cor (04):** cards passaram a usar fundo e borda suaves por tokens; ícones da sidebar receberam fundos coloridos por domínio. Contraste validado: 34 pares claros e 35 escuros, 0 falhas AA.
+- **Demora ao trocar menu (05):** a causa era compilação sob demanda do `next dev` (5–11 s por rota; login chegou a exceder 60 s). `npm run dev` agora usa Turbo e aquece as rotas em segundo plano. Em build de produção a troca medida ficou entre 0,2 s e 1,2 s, com spec de regressão.
+- **Falha ao iniciar o dev no Windows:** `spawn` de `npx.cmd` devolvia `EINVAL`; `scripts/dev-fast.mjs` passou a executar o binário local do Next com o próprio Node. Smoke na porta 3102: servidor pronto em 15 s e rotas aquecidas sem erro.
+- **CEP manual (06):** preenchimento automático para CEPs da base local em `/configuracoes` e `/clientes/novo`, preservando número e complemento; CEP fora da base continua manual.
+- **Placa manual (07):** placas da base local preenchem montadora, modelo, ano, versão e combustível sem sobrescrever campos já digitados. Consulta real continua fora do slice por depender de provedor público próprio.
+- **Produto sem custo/estoque (08):** `CatalogItem` e o catálogo agora incluem preço de aquisição, preço de venda, estoque atual e estoque mínimo, espelhados em mapper, API e seed.
+
 ## Corrigidos na rodada 7 (GaragemOS)
 
 - **Cache stale do build:** `next build` reclamou de `/icon.svg` depois da troca de nome do pacote. Limpar `.next` e recompilar gerou as 40 páginas sem erro; o arquivo do ícone não foi alterado.

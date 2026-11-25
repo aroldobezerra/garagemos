@@ -205,7 +205,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "26-dashboard-garagemos-desktop.png",
-    "bytes": 82345
+    "bytes": 77451
   },
   {
     "name": "27-admin",
@@ -213,7 +213,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "27-admin-desktop.png",
-    "bytes": 85376
+    "bytes": 80657
   },
   {
     "name": "28-configuracoes",
@@ -221,7 +221,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "28-configuracoes-desktop.png",
-    "bytes": 118325
+    "bytes": 117649
   },
   {
     "name": "29-veiculo-novo",
@@ -229,6 +229,38 @@
     "label": "desktop",
     "width": 1440,
     "file": "29-veiculo-novo-desktop.png",
-    "bytes": 72533
+    "bytes": 70781
+  },
+  {
+    "name": "30-admin-demo",
+    "route": "/admin",
+    "label": "desktop",
+    "width": 1440,
+    "file": "30-admin-demo-desktop.png",
+    "bytes": 104486
+  },
+  {
+    "name": "31-configuracoes-cep",
+    "route": "/configuracoes",
+    "label": "desktop",
+    "width": 1440,
+    "file": "31-configuracoes-cep-desktop.png",
+    "bytes": 142312
+  },
+  {
+    "name": "32-veiculo-placa",
+    "route": "/veiculos/novo",
+    "label": "desktop",
+    "width": 1440,
+    "file": "32-veiculo-placa-desktop.png",
+    "bytes": 71519
+  },
+  {
+    "name": "33-produtos-campos",
+    "route": "/catalogo/produtos",
+    "label": "desktop",
+    "width": 1440,
+    "file": "33-produtos-campos-desktop.png",
+    "bytes": 76177
   }
 ]

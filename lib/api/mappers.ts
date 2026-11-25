@@ -363,7 +363,7 @@ export function toPhoto(row: Row, signedUrl: string) {
 }
 
 export function toCatalogItem(row: Row, kind: "service" | "product"): CatalogItem {
-  return {
+  const base: CatalogItem = {
     id: str(row.id),
     orgId: str(row.org_id),
     kind,
@@ -374,6 +374,12 @@ export function toCatalogItem(row: Row, kind: "service" | "product"): CatalogIte
     active: bool(row.active),
     createdAt: str(row.created_at),
   };
+  if (kind === "product") {
+    base.costCents = num(row.cost_cents);
+    base.stockQty = num(row.stock_qty);
+    base.minStockQty = num(row.min_stock_qty);
+  }
+  return base;
 }
 
 export function catalogToRow(input: Record<string, any>, kind: "service" | "product", orgId: string, includeOrg: boolean) {
@@ -384,6 +390,11 @@ export function catalogToRow(input: Record<string, any>, kind: "service" | "prod
     active: bool(input.active),
   };
   row[kind === "service" ? "price_cents" : "sale_cents"] = num(input.priceCents);
+  if (kind === "product") {
+    row.cost_cents = num(input.costCents);
+    row.stock_qty = num(input.stockQty);
+    row.min_stock_qty = num(input.minStockQty);
+  }
   if (includeOrg) row.org_id = orgId;
   return row;
 }

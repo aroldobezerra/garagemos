@@ -16,6 +16,19 @@ export function parseCurrencyToCents(value: string): number {
   return digits ? Number(digits) : 0;
 }
 
+/** Quantidade decimal em pt-BR sem devolver NaN para campo vazio ou inválido. */
+export function parseQuantity(value: string): number {
+  const normalized = value.replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const quantity = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
+
+export function formatQuantity(value: number): string {
+  return quantity.format(value);
+}
+
 export function formatDate(value: string): string {
   if (!value) return "—";
   const date = new Date(value);

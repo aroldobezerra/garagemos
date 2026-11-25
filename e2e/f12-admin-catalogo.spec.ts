@@ -3,6 +3,7 @@ import {
   expectAccessible,
   expectNoErrors,
   login,
+  loginTechnician,
   reload,
   signupOwner,
   visit,
@@ -33,7 +34,7 @@ test.describe("F12 — admin, identidade da oficina e catálogo", () => {
 
   test("F12-H2 quem não é dono vê acesso restrito", async ({ page }) => {
     const errors = watchErrors(page);
-    await login(page);
+    await loginTechnician(page);
 
     await visit(page, "/admin");
     await expectAccessible(page);
@@ -59,6 +60,69 @@ test.describe("F12 — admin, identidade da oficina e catálogo", () => {
     await reload(page);
     await expect(page.getByLabel("CEP")).toHaveValue("01310-100");
     await expect(page.getByLabel("Rua / avenida")).toHaveValue("Avenida Paulista");
+    await expectNoErrors(errors);
+  });
+
+  test("F12-H5 a conta demo entra no painel de administração", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page);
+
+    await visit(page, "/admin");
+    await expectAccessible(page);
+    await expect(page.getByRole("heading", { name: "Painel da oficina" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Admin" })).toBeVisible();
+    await expectNoErrors(errors);
+  });
+
+  test("F12-H6 o CEP preenche o endereço da oficina", async ({ page }) => {
+    const errors = watchErrors(page);
+    await signupOwner(page, "cep-e2e@example.com");
+
+    await visit(page, "/configuracoes");
+    await expectAccessible(page);
+    await page.getByLabel("CEP").fill("01310-100");
+    await expect(page.getByLabel("Rua / avenida")).toHaveValue("Avenida Paulista");
+    await expect(page.getByLabel("Bairro")).toHaveValue("Bela Vista");
+    await expect(page.getByLabel("Cidade")).toHaveValue("São Paulo");
+    await expect(page.getByLabel("UF")).toHaveValue("SP");
+    await expect(page.getByLabel("Código IBGE")).toHaveValue("3550308");
+    await expectNoErrors(errors);
+  });
+
+  test("F12-H7 a placa preenche os dados locais do veículo", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page);
+
+    await visit(page, "/veiculos/novo");
+    await expectAccessible(page);
+    await page.getByLabel("Placa").fill("ABC1D23");
+    await expect(page.getByLabel("Marca")).toHaveValue("Toyota");
+    await expect(page.getByLabel("Modelo", { exact: true })).toHaveValue("Corolla XEi");
+    await expect(page.getByLabel("Ano de fabricação")).toHaveValue("2021");
+    await expect(page.getByLabel("Ano do modelo")).toHaveValue("2022");
+    await expect(page.getByLabel("Combustível")).toHaveValue("Flex");
+    await expect(page.getByText(/Dados locais de demonstração preenchidos/)).toBeVisible();
+    await expectNoErrors(errors);
+  });
+
+  test("F12-H8 o produto registra aquisição, venda e estoque mínimo", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page);
+
+    await visit(page, "/catalogo/produtos");
+    await expectAccessible(page);
+    await page.getByLabel("Código").fill("PROD-E2E");
+    await page.getByLabel("Nome").fill("Sensor de temperatura");
+    await page.getByLabel("Preço de aquisição").fill("20,00");
+    await page.getByLabel("Preço de venda").fill("60,00");
+    await page.getByLabel("Estoque atual").fill("8");
+    await page.getByLabel("Estoque mínimo").fill("2");
+    await page.getByRole("button", { name: "Adicionar produto" }).click();
+
+    const row = page.getByRole("row", { name: /PROD-E2E/ });
+    await expect(row).toContainText("R$ 20,00");
+    await expect(row).toContainText("R$ 60,00");
+    await expect(row).toContainText("2 un.");
     await expectNoErrors(errors);
   });
 

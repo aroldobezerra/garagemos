@@ -67,4 +67,29 @@ test.describe("F13 — capturas do clone", () => {
 
     await expectNoErrors(errors);
   });
+
+  test("F13-H3 captura admin demo, CEP, placa e campos de produto", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page);
+
+    await visit(page, "/admin");
+    await expect(page.getByRole("heading", { name: "Painel da oficina" })).toBeVisible();
+    await shoot(page, "30-admin-demo", "/admin");
+
+    await visit(page, "/configuracoes");
+    await page.getByLabel("CEP").fill("01310-100");
+    await expect(page.getByLabel("Rua / avenida")).toHaveValue("Avenida Paulista");
+    await shoot(page, "31-configuracoes-cep", "/configuracoes");
+
+    await visit(page, "/veiculos/novo");
+    await page.getByLabel("Placa").fill("ABC1D23");
+    await expect(page.getByLabel("Marca")).toHaveValue("Toyota");
+    await shoot(page, "32-veiculo-placa", "/veiculos/novo");
+
+    await visit(page, "/catalogo/produtos");
+    await expect(page.getByLabel("Preço de aquisição")).toBeVisible();
+    await shoot(page, "33-produtos-campos", "/catalogo/produtos");
+
+    await expectNoErrors(errors);
+  });
 });

@@ -5,6 +5,7 @@ import { useState, type ChangeEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useData } from "@/components/data-provider";
+import { useCepLookup } from "@/components/use-cep-lookup";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { emptyAddress } from "@/lib/seed";
@@ -54,6 +55,7 @@ function dataUrl(bytes: Uint8Array, mime: string): string {
 export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?: () => void }) {
   const { store, refresh } = useData();
   const [message, setMessage] = useState("");
+  const [cepMessage, setCepMessage] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: valuesFrom(org),
@@ -61,6 +63,13 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
   });
   const { errors, isSubmitting } = form.formState;
   const logo = useWatch({ control: form.control, name: "logo" });
+  useCepLookup({
+    control: form.control,
+    setValue: form.setValue,
+    cepPath: "address.cep",
+    addressPrefix: "address",
+    onFound: () => setCepMessage("Endereço preenchido pelo CEP. Confira os dados."),
+  });
 
   async function onLogoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -107,7 +116,12 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <InputField label="CEP" error={errors.address?.cep?.message} {...form.register("address.cep")} />
+        <InputField
+          label="CEP"
+          hint="Ao digitar 8 dígitos, o endereço é preenchido quando disponível na base local."
+          error={errors.address?.cep?.message}
+          {...form.register("address.cep")}
+        />
         <InputField label="Rua / avenida" error={errors.address?.street?.message} {...form.register("address.street")} />
         <InputField label="Número" error={errors.address?.number?.message} {...form.register("address.number")} />
         <InputField label="Complemento" error={errors.address?.complement?.message} {...form.register("address.complement")} />
@@ -135,9 +149,9 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
         ) : null}
       </div>
 
-      {message ? (
+      {message || cepMessage ? (
         <p role="status" className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
-          {message}
+          {message || cepMessage}
         </p>
       ) : null}
 

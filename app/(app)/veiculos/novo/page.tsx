@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useData } from "@/components/data-provider";
+import { usePlateLookup } from "@/components/use-plate-lookup";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField, TextareaField } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/layout";
@@ -51,15 +52,23 @@ export default function NovoVeiculoPage() {
   const { store, refresh } = useData();
   const [clients, setClients] = useState<Client[]>([]);
   const [clientQuery, setClientQuery] = useState("");
+  const [plateMessage, setPlateMessage] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
     mode: "onSubmit",
   });
   const { errors, isSubmitting } = form.formState;
-  const { setValue } = form;
+  const { setValue, getValues } = form;
   const brand = useWatch({ control: form.control, name: "brand" });
   const models = modelsForBrand(brand);
+  usePlateLookup({
+    control: form.control,
+    setValue,
+    getValues,
+    platePath: "plate",
+    onFound: () => setPlateMessage("Dados locais de demonstração preenchidos. Confira antes de salvar."),
+  });
 
   useEffect(() => {
     store.listClients().then((value) => {
@@ -117,6 +126,7 @@ export default function NovoVeiculoPage() {
           <InputField
             label="Placa"
             placeholder="ABC1D23"
+            hint={plateMessage || "Placas da base local preenchem marca, modelo e ano automaticamente."}
             error={errors.plate?.message}
             {...form.register("plate")}
           />

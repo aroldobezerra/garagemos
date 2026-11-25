@@ -3,7 +3,7 @@ Trial signup (nome oficina - e-mail - telefone/WhatsApp - CPF/CNPJ),onboarding,m
 Login por e-mail e senha com esqueci senha,onboarding,must,yes,partial,S02 - login real via Supabase Auth; recuperacao ainda sem fluxo
 Vinculo de oficina existente por chave de acesso,onboarding,must,yes,no,Chave legada removida de proposito no produto novo
 Cadastro de cliente completo PF/PJ com ICMS e multiplos contatos,clients,must,yes,yes,S05 - persistido com RLS e contatos em tabela propria
-Endereco completo com CEP e codigo IBGE do municipio,clients,must,yes,yes,S05 - UF - cidade - bairro - complemento - cMun
+Endereco completo com CEP e codigo IBGE do municipio,clients,must,yes,yes,S05 e configuracoes - UF - cidade - bairro - complemento - cMun - preenchimento local por CEP conhecido
 Busca de clientes por nome/endereco/placa/CPF/CNPJ,clients,must,yes,yes,S04 - busca simples implementada; detalhe do historico pendente
 Historico de atendimento do cliente,clients,must,yes,no,S05 - ficha ainda nao mostra ordens anteriores
 Cadastro de veiculo completo,vehicles,must,yes,yes,S07 - persistido com RLS e placa unica por oficina
@@ -30,13 +30,13 @@ Solicitacao de pecas na OS,execution,must,yes,partial,S13 - gravada no backend; 
 Envio das solicitacoes por e-mail,execution,must,yes,no,S13 nao dispara email nesta rodada
 Kanban de OS por etapas,execution,must,yes,partial,S17 - colunas por situacao; arrastar cartoes pendente
 Analise de tempo da OS,service orders,must,yes,partial,S16 - tempo total consolidado; tempo por etapa pendente
-Cadastro de produtos,inventory,must,yes,yes,S21 - catalogo com codigo e preco
+Cadastro de produtos,inventory,must,yes,yes,S21 - codigo - preco de aquisicao - preco de venda - estoque atual e minimo
 Baixa de estoque,inventory,must,yes,no,S22 - rota reservada
 Contas a pagar e receber com filtros,billing,must,yes,partial,S24 - cadastro e baixa no backend; filtros avancados pendentes
 Controle de caixa,billing,must,yes,no,S25 - rota reservada
 Configuracao de dominios (situacoes/localizacoes/setores/formas de pagamento),settings,must,yes,yes,S29 - opcoes persistidas por oficina
 Permissoes por perfil (gestor/funcionario),settings,must,yes,yes,S29 - papeis verificados no servidor em toda rota
-Consulta de dados do veiculo pela placa,vehicles,should,yes,no,Depende de provedor externo de dados
+Consulta de dados do veiculo pela placa,vehicles,should,yes,partial,Base local de demonstracao preenche montadora - modelo - ano e combustivel - consulta real depende de provedor publico proprio
 Reboque e revisico (reservico) na OS,service orders,should,yes,yes,S10 - checkboxes implementados
 Orcamento simples com emissao e validade,budget,should,yes,no,S37 - rota reservada
 Busca de orcamento simples por numero/veiculo/cliente,budget,should,yes,no,S38 - rota reservada
@@ -75,3 +75,6 @@ Painel admin da oficina com equipe e permissoes,settings,must,no,yes,SADM - some
 Endereco e logotipo da oficina,settings,must,no,yes,Formulario compartilhado em configuracoes e admin - colunas proprias no banco
 Base de montadoras e modelos no cadastro de veiculo,vehicles,should,no,yes,Datalist local com entrada livre - sem API externa
 Tiles de icones por dominio e cards com acento,interface,could,no,yes,Cores vem dos tokens - contraste AA validado nas duas paletas
+Tema claro com cards e icones da sidebar coloridos,interface,could,no,yes,Tokens por dominio - fundo suave nos cards e contraste AA nas duas paletas
+Conta demo com acesso de owner ao painel da oficina,settings,must,no,yes,Login demo usa perfil de dono - tecnico separado mantem a tela de acesso restrito
+Dev com Turbo e aquecimento de rotas,platform,could,no,yes,Navegacao local sem espera de compilacao sob demanda - producao continuou abaixo de 1s por troca de menu

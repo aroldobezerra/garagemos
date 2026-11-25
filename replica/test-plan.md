@@ -108,9 +108,13 @@ violação axe na tela principal do fluxo.
 ## F12 — Admin, identidade e catálogo
 
 - **F12-H1** (auto): conta nova (owner) → `/admin` → convidar mecânico → membro aparece na lista; axe sem violações.
-- **F12-H2** (auto): login demo (mecânico) → `/admin` mostra “Acesso restrito” e link de volta; nenhuma ação de owner é exposta.
+- **F12-H2** (auto): login com conta técnica separada → `/admin` mostra “Acesso restrito” e link de volta; nenhuma ação de owner é exposta.
 - **F12-H3** (auto): conta nova → `/configuracoes` → preencher CEP, rua, número, cidade e UF → salvar → recarregar e confirmar persistência.
 - **F12-H4** (auto): login demo → `/veiculos/novo` → marca “Toyota” sugere modelos → salvar veículo com placa livre e cair na nova ordem.
+- **F12-H5** (auto): login demo → `/admin` abre “Painel da oficina” e mostra o link Admin na sidebar.
+- **F12-H6** (auto): conta nova → `/configuracoes` → CEP `01310-100` preenche rua, bairro, cidade, UF e IBGE automaticamente.
+- **F12-H7** (auto): login demo → `/veiculos/novo` → placa `ABC1D23` preenche Toyota/Corolla XEi/2021/2022/Flex com aviso de dados locais; digitação livre permanece válida.
+- **F12-H8** (auto): login demo → `/catalogo/produtos` → cadastrar preço de aquisição, preço de venda, estoque atual e estoque mínimo → linha mostra os valores.
 - **F12-E1** (manual): logotipo acima de 200 KB, arquivo que não é imagem, e-mail duplicado na equipe e troca de perfil do dono.
 - **F12-N1** (manual): convite real no backend depende de chaves próprias; o modo demo apenas registra o membro localmente.
 
@@ -118,7 +122,14 @@ violação axe na tela principal do fluxo.
 
 - **F13-H1** (auto): captura `/entrar`, `/dashboard`, `/admin` e `/configuracoes` em 1440×900 e atualiza `replica/clone-screens/manifest.json`.
 - **F13-H2** (auto): captura `/veiculos/novo` com a marca “Toyota” e as sugestões de modelo visíveis.
+- **F13-H3** (auto): captura admin pela conta demo, CEP preenchido, placa preenchida e formulário de produto com os novos campos.
 - As imagens ficam em `replica/clone-screens/`; nenhuma captura é feita contra o sistema original.
+
+## F14 — desempenho da navegação
+
+- **F14-H1** (auto): em build de produção, trocar entre Clientes, Veículos, Produtos, Painel e Ajustes; cada troca deve ficar abaixo de 4 s, com axe e zero erros.
+- **F14-H2** (auto): abertura de `/entrar` em menos de 4 s.
+- No dev local, `npm run dev` usa Turbo e aquece as rotas em segundo plano (`scripts/dev-fast.mjs`) para evitar a compilação sob demanda de 5–11 s por menu. `npm run dev:plain` mantém o comportamento anterior.
 
 ## Cobertura automatizada
 
@@ -130,8 +141,9 @@ violação axe na tela principal do fluxo.
 | F05 | `e2e/f05-parts.spec.ts` | 1 teste aprovado |
 | F09 | `e2e/f09-negotiation.spec.ts` | 2 testes aprovados |
 | F11 | `e2e/f11-theme.spec.ts` | 1 teste aprovado |
-| F12 | `e2e/f12-admin-catalogo.spec.ts` | 4 testes aprovados |
-| F13 | `e2e/f13-screens.spec.ts` | 2 testes aprovados |
+| F12 | `e2e/f12-admin-catalogo.spec.ts` | 8 testes aprovados |
+| F13 | `e2e/f13-screens.spec.ts` | 3 testes aprovados |
+| F14 | `e2e/f14-performance.spec.ts` | 2 testes aprovados |
 | F04, F06, F07, F08, F10 | — | manual / fora do slice |
 
 ## Execução

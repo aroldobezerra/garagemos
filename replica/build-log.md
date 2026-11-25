@@ -106,6 +106,16 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - Specs novas F12 (admin, restrição, endereço e catálogo) e F13 (capturas). 5 imagens adicionadas ao manifesto: entrar, dashboard, admin, configurações e veículo novo.
 - `npm run test:e2e`: 17/17 testes aprovados na porta 3101, com axe, zero erros de console/runtime e zero respostas 5xx.
 
+## Rodada 8 — feedback do GaragemOS (acesso, cor, velocidade e cadastros)
+
+- **Acesso ao Admin:** a conta demo passou a entrar como `owner` em `lib/fake-data.ts`, com normalização do membro já persistido; `lib/demo-account.ts` centraliza os e-mails da demo. A conta técnica separada continua exercendo a tela de acesso restrito.
+- **Tema claro colorido:** novos tokens `card`, `card-border` e `nav-*` por domínio em `tokens.json`, `tokens.css`, `globals.css` e `tailwind.config.ts`. `Card` usa fundo suave e os ícones da sidebar ganharam bloco colorido sem hex nos componentes.
+- **Velocidade:** `npm run dev` agora chama `scripts/dev-fast.mjs` (Turbo + aquecimento das rotas em segundo plano); `npm run dev:plain` preserva o comando anterior. O script executa o binário local do Next com `process.execPath`, evitando `EINVAL` ao iniciar um `.cmd` no Windows. Diagnóstico: no dev clássico cada primeira visita custava 5–11 s por compilação sob demanda; em produção a troca medida ficou entre 0,2 s e 1,2 s. Nova spec F14 cobre o limite de 4 s por menu.
+- **CEP automático:** `lib/cep-lookup.ts` e `components/use-cep-lookup.ts` preenchem rua, bairro, cidade, UF e IBGE em `/configuracoes` e `/clientes/novo` quando o CEP de 8 dígitos está na base local; número e complemento não são sobrescritos.
+- **Pré-preenchimento por placa:** `lib/plate-lookup.ts` e `components/use-plate-lookup.ts` usam apenas a base local do clone em `/veiculos/novo`, sem sobrescrever dados já digitados e com aviso explícito de que são dados de demonstração.
+- **Produto completo:** `CatalogItem` inclui `costCents`, `stockQty` e `minStockQty`; `CatalogScreen` expõe preço de aquisição, preço de venda, estoque atual e estoque mínimo. Os dados foram espelhados em seed, `toCatalogItem`, `catalogToRow` e API; as colunas já existiam no schema (`0001` + `0002`), então nenhuma migration nova foi necessária.
+- `contrast.mjs`: 34 pares claros e 35 escuros, 0 falhas AA.
+
 ## Próximas fases
 
 - Preencher `.env.local` com as próprias chaves e validar o modo API em test mode.

@@ -303,9 +303,9 @@ export const seedCatalog: CatalogItem[] = [
   { id: "cat_s1", orgId: DEMO_ORG_ID, kind: "service", code: "SERV-001", name: "Revisão completa", description: "Checagem de níveis, filtros e freios.", priceCents: 25900, active: true, createdAt: "2026-01-12T10:00:00-03:00" },
   { id: "cat_s2", orgId: DEMO_ORG_ID, kind: "service", code: "SERV-002", name: "Alinhamento e balanceamento", description: "Geometria de direção e balanceamento de rodas.", priceCents: 12000, active: true, createdAt: "2026-01-12T10:05:00-03:00" },
   { id: "cat_s3", orgId: DEMO_ORG_ID, kind: "service", code: "SERV-003", name: "Diagnóstico eletrônico", description: "Leitura de códigos e interpretação de sensores.", priceCents: 8900, active: true, createdAt: "2026-02-02T09:00:00-03:00" },
-  { id: "cat_p1", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-001", name: "Filtro de óleo", description: "Compatível com linha 2.0 flex.", priceCents: 3800, active: true, createdAt: "2026-01-15T11:00:00-03:00" },
-  { id: "cat_p2", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-002", name: "Pastilha de freio dianteira", description: "Jogo com 2 peças.", priceCents: 24800, active: true, createdAt: "2026-01-15T11:05:00-03:00" },
-  { id: "cat_p3", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-003", name: "Líquido de freio", description: "Frasco 500 ml.", priceCents: 5400, active: false, createdAt: "2026-03-01T08:00:00-03:00" },
+  { id: "cat_p1", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-001", name: "Filtro de óleo", description: "Compatível com linha 2.0 flex.", priceCents: 3800, costCents: 1900, stockQty: 12, minStockQty: 4, active: true, createdAt: "2026-01-15T11:00:00-03:00" },
+  { id: "cat_p2", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-002", name: "Pastilha de freio dianteira", description: "Jogo com 2 peças.", priceCents: 24800, costCents: 14300, stockQty: 5, minStockQty: 2, active: true, createdAt: "2026-01-15T11:05:00-03:00" },
+  { id: "cat_p3", orgId: DEMO_ORG_ID, kind: "product", code: "PROD-003", name: "Líquido de freio", description: "Frasco 500 ml.", priceCents: 5400, costCents: 2200, stockQty: 0, minStockQty: 3, active: false, createdAt: "2026-03-01T08:00:00-03:00" },
 ];
 
 /** Sem imagem real: o download de fotos assinadas entra com o backend. */

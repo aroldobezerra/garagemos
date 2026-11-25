@@ -221,9 +221,14 @@ export interface CatalogItem {
   code: string;
   name: string;
   description: string;
+  /** Preço de venda (serviços e produtos). */
   priceCents: number;
   active: boolean;
   createdAt: string;
+  /** Campos de produto: custo de aquisição, estoque atual e estoque mínimo. */
+  costCents?: number;
+  stockQty?: number;
+  minStockQty?: number;
 }
 
 export interface CatalogInput
