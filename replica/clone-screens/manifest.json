@@ -221,7 +221,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "28-configuracoes-desktop.png",
-    "bytes": 117649
+    "bytes": 119488
   },
   {
     "name": "29-veiculo-novo",
@@ -229,7 +229,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "29-veiculo-novo-desktop.png",
-    "bytes": 70781
+    "bytes": 70780
   },
   {
     "name": "30-admin-demo",
@@ -245,7 +245,7 @@
     "label": "desktop",
     "width": 1440,
     "file": "31-configuracoes-cep-desktop.png",
-    "bytes": 142312
+    "bytes": 142323
   },
   {
     "name": "32-veiculo-placa",
@@ -262,5 +262,45 @@
     "width": 1440,
     "file": "33-produtos-campos-desktop.png",
     "bytes": 76177
+  },
+  {
+    "name": "34-cliente-pf",
+    "route": "/clientes/novo",
+    "label": "desktop",
+    "width": 1440,
+    "file": "34-cliente-pf-desktop.png",
+    "bytes": 79674
+  },
+  {
+    "name": "35-cliente-pj",
+    "route": "/clientes/novo",
+    "label": "desktop",
+    "width": 1440,
+    "file": "35-cliente-pj-desktop.png",
+    "bytes": 85308
+  },
+  {
+    "name": "36-clientes-edicao",
+    "route": "/clientes",
+    "label": "desktop",
+    "width": 1440,
+    "file": "36-clientes-edicao-desktop.png",
+    "bytes": 60346
+  },
+  {
+    "name": "37-ordem-edicao",
+    "route": "/ordens-de-servico/os_3abae9ae-f026-422b-8d66-f518f444525b/editar",
+    "label": "desktop",
+    "width": 1440,
+    "file": "37-ordem-edicao-desktop.png",
+    "bytes": 76364
+  },
+  {
+    "name": "38-os-impressao",
+    "route": "/ordens-de-servico/os_3abae9ae-f026-422b-8d66-f518f444525b/impressao",
+    "label": "desktop",
+    "width": 1440,
+    "file": "38-os-impressao-desktop.png",
+    "bytes": 68081
   }
 ]

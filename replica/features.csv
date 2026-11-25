@@ -78,3 +78,9 @@ Tiles de icones por dominio e cards com acento,interface,could,no,yes,Cores vem 
 Tema claro com cards e icones da sidebar coloridos,interface,could,no,yes,Tokens por dominio - fundo suave nos cards e contraste AA nas duas paletas
 Conta demo com acesso de owner ao painel da oficina,settings,must,no,yes,Login demo usa perfil de dono - tecnico separado mantem a tela de acesso restrito
 Dev com Turbo e aquecimento de rotas,platform,could,no,yes,Navegacao local sem espera de compilacao sob demanda - producao continuou abaixo de 1s por troca de menu
+Salvar dados da empresa no cabecalho de configuracoes,settings,must,no,yes,S29 - botao externo ligado ao formulario pelo atributo form - mensagem de sucesso e persistencia
+CEP automatico no cadastro de cliente,clients,must,no,yes,S05 - mascara 00000-000 - base local estendida - aviso quando o CEP nao existe na base
+PF/PJ com campos exclusivos e abas navegaveis,clients,must,no,yes,S05 - CPF 11 digitos e CNPJ 14 digitos - RG so na PF - inscricoes e ICMS so na PJ - abas com hash e setas do teclado
+Edicao de cliente apos o cadastro,clients,must,no,yes,S04 e S05 - acao Editar na lista - updateClient no DataStore - API com PATCH e contatos substituidos
+Edicao da ordem de servico,service orders,must,no,yes,S11 e S43 - updateServiceOrder no DataStore - API preserva numero e status - campos basicos reaproveitados da abertura
+Impressao padrao da OS com logo da oficina,service orders,must,no,yes,S44 - rota fora do AppShell - A4 - cabecalho com logo - cliente - veiculo - itens - total e assinaturas

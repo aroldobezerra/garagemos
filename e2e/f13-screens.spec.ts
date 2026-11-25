@@ -1,7 +1,7 @@
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoErrors, login, signupOwner, visit, watchErrors } from "./helpers";
+import { addItem, createOrder, expectNoErrors, login, signupOwner, visit, watchErrors } from "./helpers";
 
 const screenDir = join(process.cwd(), "replica", "clone-screens");
 const manifestPath = join(screenDir, "manifest.json");
@@ -89,6 +89,44 @@ test.describe("F13 — capturas do clone", () => {
     await visit(page, "/catalogo/produtos");
     await expect(page.getByLabel("Preço de aquisição")).toBeVisible();
     await shoot(page, "33-produtos-campos", "/catalogo/produtos");
+
+    await expectNoErrors(errors);
+  });
+
+  test("F13-H4 captura PF/PJ, edição de clientes e OS, e a impressão padrão", async ({ page }) => {
+    const errors = watchErrors(page);
+    await login(page);
+
+    await visit(page, "/clientes/novo");
+    await expect(page.getByLabel("CPF")).toBeVisible();
+    await shoot(page, "34-cliente-pf", "/clientes/novo");
+
+    await page.getByLabel("Tipo de pessoa").selectOption("pj");
+    await expect(page.getByLabel("CNPJ")).toBeVisible();
+    await shoot(page, "35-cliente-pj", "/clientes/novo");
+
+    await visit(page, "/clientes");
+    await expect(page.getByRole("link", { name: "Editar Marina Costa" })).toBeVisible();
+    await shoot(page, "36-clientes-edicao", "/clientes");
+
+    const id = await createOrder(page);
+    await addItem(page);
+    await visit(page, `/ordens-de-servico/${id}/editar`);
+    await expect(page.getByRole("heading", { name: "Editar ordem de serviço" })).toBeVisible();
+    await shoot(page, "37-ordem-edicao", `/ordens-de-servico/${id}/editar`);
+
+    await visit(page, "/configuracoes");
+    await page.getByLabel("Logotipo").setInputFiles({
+      name: "logotipo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/AL+q2MAAAAASUVORK5CYII=", "base64"),
+    });
+    await page.getByRole("button", { name: "Salvar dados da oficina" }).click();
+    await expect(page.getByRole("status")).toContainText("Dados da oficina salvos.");
+
+    await visit(page, `/ordens-de-servico/${id}/impressao`);
+    await expect(page.getByRole("img", { name: /Logotipo de Oficina Horizonte/ })).toBeVisible();
+    await shoot(page, "38-os-impressao", `/ordens-de-servico/${id}/impressao`);
 
     await expectNoErrors(errors);
   });

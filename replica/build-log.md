@@ -116,6 +116,19 @@ S03, S08, S22, S23, S25, S26, S27, S30–S38, S40–S42 usam `StubScreen`. A rot
 - **Produto completo:** `CatalogItem` inclui `costCents`, `stockQty` e `minStockQty`; `CatalogScreen` expõe preço de aquisição, preço de venda, estoque atual e estoque mínimo. Os dados foram espelhados em seed, `toCatalogItem`, `catalogToRow` e API; as colunas já existiam no schema (`0001` + `0002`), então nenhuma migration nova foi necessária.
 - `contrast.mjs`: 34 pares claros e 35 escuros, 0 falhas AA.
 
+## Rodada 9 — feedback 01–06 (empresa, CEP, PF/PJ, edição e impressão)
+
+- **01 Empresa:** `PageHeader` de `/configuracoes` ganhou “Salvar dados da oficina” ligado ao formulário pelo atributo `form`; o botão interno passou a dizer “Salvar alterações”. A confirmação e a persistência já existiam no formulário.
+- **02 CEP:** `formatCep` aplica a máscara `00000-000` em oficina e cliente; `useCepLookup` aceita entradas com ou sem máscara, avisa quando o CEP não está na base local e a base ganhou `04001-001` e `13500-000`.
+- **03 PF/PJ:** `/clientes/novo` foi reescrito com `useWatch` + `superRefine`: PF mostra CPF (11 dígitos) e RG; PJ mostra razão social, CNPJ (14 dígitos), inscrições e ICMS. As três abas agora trocam o painel por clique, hash da URL e setas do teclado, com `aria-selected`. O mesmo formulário serve para criar e editar (`?cliente=<id>`).
+- **04 Cliente:** `updateClient` entrou em `DataStore`, `fake-data`, `api-data` e `PATCH /api/data/clients/:id`; a lista passou a oferecer “Editar <nome>”, sem duplicar registros.
+- **05 Ordem:** `updateServiceOrder` entrou nos mesmos contratos, com `PATCH /api/data/service-orders/:id` preservando número, status e itens. `lib/order-form.ts` e `components/order-form-fields.tsx` compartilham os campos entre abertura e edição; `/ordens-de-servico/[id]/editar` estreia com conversão segura de `km` (sem `NaN`).
+- **06 Impressão:** `/ordens-de-servico/[id]/impressao` fica fora do `AppShell` e gera só a OS em A4: logo e dados da oficina, cliente, veículo, descrição, itens, total e assinaturas. `@media print` em `globals.css` esconde os controles e ajusta a página. O botão antigo de `window.print()` no detalhe foi trocado pelo link para o modelo.
+- `lib/screens.ts` registrou S43 (editar OS) e S44 (impressão) e marcou S04 como concluída; `features.csv` recebeu seis linhas novas.
+- `npm run typecheck`: passou após ajustar `org.address` com `emptyAddress`. `npm run build`: passou com 40 páginas após limpeza do `.next`.
+- `contrast.mjs`: 34 pares claros e 35 escuros, 0 falhas AA. Novas specs F15 (6 testes) e F13-H4 (capturas `34`–`38`).
+- `npx playwright test`: 31/31 aprovados em build de produção, com axe, zero erros de console/runtime e zero respostas 5xx.
+
 ## Próximas fases
 
 - Preencher `.env.local` com as próprias chaves e validar o modo API em test mode.

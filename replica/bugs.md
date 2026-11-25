@@ -2,6 +2,15 @@
 
 Nenhum bug funcional do fluxo central permanece aberto após a rodada final de testes automatizados.
 
+## Corrigidos na rodada 9 (feedback 01–06)
+
+- **01 Empresa sem salvamento aparente (01):** o botão de salvar ficava dentro do formulário, abaixo do rolamento, e não era encontrado. Agora há uma ação no cabeçalho de `/configuracoes` ligada ao `id` do formulário; o texto interno foi renomeado para evitar dois botões com o mesmo rótulo.
+- **CEP sem máscara e base curta (02):** `01310100` não era normalizado e apenas cinco CEPs eram conhecidos. `formatCep` aplica a máscara e a base local cobre `04001-001` e `13500-000`; o hook sinaliza CEP não encontrado em vez de preencher silenciosamente.
+- **PF/PJ estático e abas decorativas (03):** o formulário mantinha os mesmos campos para pessoa física e jurídica e as abas eram apenas apresentação. Agora os campos são condicionais por tipo, os documentos são validados por dígitos e as abas navegam com clique, hash e setas.
+- **Cliente sem edição (04):** não havia contrato de atualização na lista. `updateClient` foi adicionado ao `DataStore`, à API e ao modo demo, com ação “Editar” em cada linha.
+- **Ordem sem edição (05):** o detalhe só oferecia itens, pagamento e etapas. `updateServiceOrder` preserva número/status e abre um formulário de edição com os campos básicos reaproveitados da criação.
+- **Impressão da página inteira sem logo (06):** o detalhe chamava `window.print()` no `AppShell`. A nova rota de impressão renderiza somente a OS em A4, com logotipo da oficina e `@media print` dedicado.
+
 ## Corrigidos nesta rodada (feedback 02–08)
 
 - **Admin sem acesso (02):** a conta `demo@oficina.com` era criada como técnica no modo demo, então o link Admin nunca aparecia. O login demo agora usa perfil `owner` e normaliza estados antigos; um técnico separado mantém cobertura da tela “Acesso restrito”.

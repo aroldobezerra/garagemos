@@ -123,6 +123,7 @@ violação axe na tela principal do fluxo.
 - **F13-H1** (auto): captura `/entrar`, `/dashboard`, `/admin` e `/configuracoes` em 1440×900 e atualiza `replica/clone-screens/manifest.json`.
 - **F13-H2** (auto): captura `/veiculos/novo` com a marca “Toyota” e as sugestões de modelo visíveis.
 - **F13-H3** (auto): captura admin pela conta demo, CEP preenchido, placa preenchida e formulário de produto com os novos campos.
+- **F13-H4** (auto): captura PF e PJ, lista com ação Editar, formulário de edição da OS e a OS imprimível com logotipo; atualiza o manifesto com `34` a `38`.
 - As imagens ficam em `replica/clone-screens/`; nenhuma captura é feita contra o sistema original.
 
 ## F14 — desempenho da navegação
@@ -130,6 +131,16 @@ violação axe na tela principal do fluxo.
 - **F14-H1** (auto): em build de produção, trocar entre Clientes, Veículos, Produtos, Painel e Ajustes; cada troca deve ficar abaixo de 4 s, com axe e zero erros.
 - **F14-H2** (auto): abertura de `/entrar` em menos de 4 s.
 - No dev local, `npm run dev` usa Turbo e aquece as rotas em segundo plano (`scripts/dev-fast.mjs`) para evitar a compilação sob demanda de 5–11 s por menu. `npm run dev:plain` mantém o comportamento anterior.
+
+## F15 — feedback 01–06 (empresa, CEP, PF/PJ, edição e impressão)
+
+- **F15-H1** (auto): `/configuracoes` → alterar nome da oficina → usar “Salvar dados da oficina” no cabeçalho → mensagem de sucesso → recarregar e confirmar persistência.
+- **F15-H2** (auto): `/clientes/novo` → aba Endereço → CEP `01310100` → máscara `01310-100` e preenchimento de rua, bairro, cidade e UF a partir da base local.
+- **F15-H3** (auto): PF mostra CPF/RG e oculta campos de PJ; trocar para PJ mostra razão social, CNPJ, inscrições e ICMS; CNPJ curto é rejeitado; as abas Dados básicos, Contatos e Endereço trocam de painel por clique, `aria-selected`, hash e setas do teclado.
+- **F15-H4** (auto): lista de clientes → “Editar Marina Costa” → edição carrega os dados → salvar sem duplicar linha na lista.
+- **F15-H5** (auto): detalhe da OS → “Editar” → alterar descrição para o cliente → salvar e confirmar o novo valor no detalhe; número e status permanecem intactos.
+- **F15-H6** (auto): enviar logotipo em `/configuracoes` → abrir `/ordens-de-servico/[id]/impressao` → conferir logo, cliente, veículo, itens, total e assinaturas; em `media: print` os controles desaparecem e o documento permanece.
+- **F15-E1** (manual): CEP fora da base local, CNPJ com 14 dígitos reais, logo em Storage assinado e impressão em papel A4 na impressora física.
 
 ## Cobertura automatizada
 
@@ -142,8 +153,9 @@ violação axe na tela principal do fluxo.
 | F09 | `e2e/f09-negotiation.spec.ts` | 2 testes aprovados |
 | F11 | `e2e/f11-theme.spec.ts` | 1 teste aprovado |
 | F12 | `e2e/f12-admin-catalogo.spec.ts` | 8 testes aprovados |
-| F13 | `e2e/f13-screens.spec.ts` | 3 testes aprovados |
+| F13 | `e2e/f13-screens.spec.ts` | 4 testes aprovados |
 | F14 | `e2e/f14-performance.spec.ts` | 2 testes aprovados |
+| F15 | `e2e/f15-feedback.spec.ts` | 6 testes aprovados |
 | F04, F06, F07, F08, F10 | — | manual / fora do slice |
 
 ## Execução
@@ -157,7 +169,8 @@ O script compila a aplicação antes de testar e o Playwright sobe `next start` 
 resposta 5xx e violação axe, e espera a hidratação antes de interagir. Em CI, instale o Chrome ou
 troque o `channel` por `chromium` após `npx playwright install chromium`.
 
-Resultado da rodada final: 17/17 testes aprovados, com build de produção e 40 páginas geradas.
+Resultado da rodada final: 31/31 testes aprovados, com build de produção e 40 páginas geradas.
 F11 confirma sidebar abaixo de 200 px e ausência de overflow horizontal nos dois temas; F12 cobre
-owner, acesso restrito, persistência de endereço e catálogo de modelos; F13 atualiza as capturas.
+owner, acesso restrito, persistência de endereço e catálogo de modelos; F13 atualiza as capturas
+(inclusive PF/PJ, edição e impressão); F14 mede a navegação; F15 cobre os seis ajustes do feedback.
 Bugs encontrados e corrigidos: `replica/bugs.md`.

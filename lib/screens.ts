@@ -13,8 +13,8 @@ export const SCREENS: ScreenRef[] = [
   { id: "S02", title: "Entrar", description: "Acesse a conta com e-mail e senha.", path: "/entrar", group: "Acesso", built: "yes" },
   { id: "S03", title: "Acesso legado", description: "A chave antiga não é necessária no produto novo.", path: "/acesso-legado", group: "Acesso", built: "no" },
   { id: "D01", title: "Visão geral", description: "O que está aberto, aguardando peças e pronto para entrega.", path: "/dashboard", group: "Operação", built: "yes" },
-  { id: "S04", title: "Clientes", description: "Encontre pessoas e empresas pelo nome, documento ou endereço.", path: "/clientes", group: "Cadastros", built: "partial" },
-  { id: "S05", title: "Novo cliente", description: "Cadastre dados básicos, contatos e endereço.", path: "/clientes/novo", group: "Cadastros", built: "yes" },
+  { id: "S04", title: "Clientes", description: "Encontre e edite pessoas e empresas pelo nome, documento ou endereço.", path: "/clientes", group: "Cadastros", built: "yes" },
+  { id: "S05", title: "Cliente", description: "Cadastre ou edite dados básicos, contatos e endereço, com campos por PF/PJ.", path: "/clientes/novo", group: "Cadastros", built: "yes" },
   { id: "S06", title: "Veículos", description: "Localize veículos pela placa, marca, modelo ou cliente.", path: "/veiculos", group: "Cadastros", built: "partial" },
   { id: "S07", title: "Novo veículo", description: "Vincule o veículo ao cliente e registre seus dados.", path: "/veiculos/novo", group: "Cadastros", built: "yes" },
   { id: "S08", title: "Leitura de placa", description: "Consulta de placa com provedor próprio — não incluída no primeiro corte.", path: "/leitura-de-placa", group: "Cadastros", built: "no" },
@@ -52,6 +52,8 @@ export const SCREENS: ScreenRef[] = [
   { id: "S40", title: "Modelos de mensagem", description: "Textos reutilizáveis para alertas e envios.", path: "/configuracoes/modelos-de-mensagem", group: "Configurações", built: "no" },
   { id: "S41", title: "Minha agenda", description: "Compromissos de um colaborador.", path: "/minha-agenda", group: "Operação", built: "no" },
   { id: "S42", title: "Relatório com fotos", description: "Impressão do checklist com evidências.", path: "/ordens-de-servico/[id]/impressao-checklist", group: "Atendimento", built: "no" },
+  { id: "S43", title: "Editar ordem", description: "Altere os dados básicos de uma ordem já aberta.", path: "/ordens-de-servico/[id]/editar", group: "Atendimento", built: "yes" },
+  { id: "S44", title: "Impressão da OS", description: "Modelo padrão em A4 com logo, cliente, veículo, itens e assinaturas.", path: "/ordens-de-servico/[id]/impressao", group: "Atendimento", built: "yes" },
 ];
 
 export function matchScreen(slug: string[]): ScreenRef | undefined {
