@@ -224,12 +224,41 @@ async function handleClients(ctx: AuthContext, request: Request, rest: string[])
       return ok(toClient(created, clientContactsFromInput(input) as Row[]), 201);
     }
   }
-  if (rest.length === 1 && request.method === "GET") {
+  if (rest.length === 1) {
     const id = idSchema.parse(rest[0]);
-    const { data } = await ctx.supabase.from("clients").select("*").eq("org_id", ctx.orgId).eq("id", id).maybeSingle();
-    if (!data) return ok(null);
-    const { data: contacts } = await ctx.supabase.from("client_contacts").select("*").eq("client_id", id);
-    return ok(toClient(data, contacts ?? []));
+    if (request.method === "GET") {
+      const { data } = await ctx.supabase.from("clients").select("*").eq("org_id", ctx.orgId).eq("id", id).maybeSingle();
+      if (!data) return ok(null);
+      const { data: contacts } = await ctx.supabase.from("client_contacts").select("*").eq("client_id", id);
+      return ok(toClient(data, contacts ?? []));
+    }
+    if (request.method === "PATCH") {
+      const input = await parseBody(request, z.record(z.unknown()));
+      const { data, error } = await ctx.supabase
+        .from("clients")
+        .update(clientToRow(input))
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+      if (error || !data) throw new HttpError(409, "Não foi possível salvar o cliente. Verifique o documento.");
+      const contacts = clientContactsFromInput(input).map((contact) => ({
+        ...contact,
+        org_id: ctx.orgId,
+        client_id: id,
+      }));
+      const { error: deleteError } = await ctx.supabase
+        .from("client_contacts")
+        .delete()
+        .eq("org_id", ctx.orgId)
+        .eq("client_id", id);
+      if (deleteError) throw new HttpError(409, "Não foi possível atualizar os contatos do cliente.");
+      if (contacts.length) {
+        const { error: contactsError } = await ctx.supabase.from("client_contacts").insert(contacts);
+        if (contactsError) throw new HttpError(409, "Não foi possível atualizar os contatos do cliente.");
+      }
+      return ok(toClient(data, contacts as Row[]));
+    }
   }
   throw new HttpError(405, "Método não permitido.");
 }
@@ -314,16 +343,40 @@ async function handleOrders(ctx: AuthContext, request: Request, rest: string[]) 
       return ok(toServiceOrder(order, await optionsFor(ctx)));
     }
     if (request.method === "PATCH") {
-      const input = await parseBody(request, z.object({ status: z.enum(["open", "approved", "delivered", "cancelled"]) }));
-      const dbStatus = input.status === "open" ? "in_progress" : input.status;
+      const input = await parseBody(request, z.record(z.unknown()));
+      const options = await optionsFor(ctx);
+      const current = await orderFor(ctx, parsedOrderId);
+      const patch: Row = {};
+      if (input.status !== undefined) {
+        const status = z
+          .enum(["open", "approved", "delivered", "cancelled"])
+          .parse(input.status) as OrderStatus;
+        const dbStatus = status === "open" ? "in_progress" : status;
+        patch.status = dbStatus;
+        if (dbStatus === "delivered") patch.delivered_at = new Date().toISOString();
+      }
+      const editable = [
+        "clientId", "vehicleId", "responsibleId", "situation", "location", "km",
+        "entryAt", "forecastAt", "tow", "reservice", "internalNotes", "customerDescription",
+      ];
+      if (editable.some((key) => key in input)) {
+        const row = serviceOrderToRow(
+          { ...input, status: input.status ?? current.status },
+          options,
+          false,
+          ctx.orgId,
+        );
+        Object.assign(patch, row);
+      }
+      if (!Object.keys(patch).length) throw new HttpError(400, "Nada para atualizar na ordem.");
       const { data } = await ctx.supabase
         .from("service_orders")
-        .update({ status: dbStatus, ...(dbStatus === "delivered" ? { delivered_at: new Date().toISOString() } : {}) })
+        .update(patch)
         .eq("org_id", ctx.orgId)
         .eq("id", parsedOrderId)
         .select()
         .single();
-      return ok(toServiceOrder(assertFound(data), await optionsFor(ctx)));
+      return ok(toServiceOrder(assertFound(data), options));
     }
   }
 

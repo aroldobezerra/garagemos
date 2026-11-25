@@ -336,6 +336,7 @@ export interface DataStore {
   listClients(query?: string): Promise<Client[]>;
   getClient(id: Id): Promise<Client | null>;
   createClient(input: ClientInput): Promise<Client>;
+  updateClient(id: Id, input: ClientInput): Promise<Client>;
 
   listVehicles(query?: string): Promise<Vehicle[]>;
   getVehicle(id: Id): Promise<Vehicle | null>;
@@ -344,6 +345,7 @@ export interface DataStore {
   listServiceOrders(query?: string): Promise<ServiceOrder[]>;
   getServiceOrder(id: Id): Promise<ServiceOrder | null>;
   createServiceOrder(input: ServiceOrderInput): Promise<ServiceOrder>;
+  updateServiceOrder(id: Id, input: ServiceOrderInput): Promise<ServiceOrder>;
 
   listBudgetItems(orderId: Id): Promise<BudgetItem[]>;
   addBudgetItem(orderId: Id, input: BudgetItemInput): Promise<BudgetItem>;

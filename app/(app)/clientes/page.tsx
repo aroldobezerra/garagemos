@@ -66,13 +66,14 @@ export default function ClientesPage() {
               <th scope="col" className="px-4 py-3">Documento</th>
               <th scope="col" className="px-4 py-3">Telefone</th>
               <th scope="col" className="px-4 py-3">Cidade</th>
+              <th scope="col" className="px-4 py-3">Ações</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={4} className="px-4 py-4"><Skeleton /><Skeleton className="mt-2" /></td></tr>
+              <tr><td colSpan={5} className="px-4 py-4"><Skeleton /><Skeleton className="mt-2" /></td></tr>
             ) : clients.length === 0 ? (
-              <tr><td colSpan={4} className="px-4 py-4">
+              <tr><td colSpan={5} className="px-4 py-4">
                 <EmptyState title="Nenhum cliente encontrado" description="Tente outro termo ou cadastre um novo cliente." action={{ label: "Cadastrar cliente", href: "/clientes/novo" }} />
               </td></tr>
             ) : clients.map((client) => (
@@ -81,6 +82,15 @@ export default function ClientesPage() {
                 <td className="px-4 py-3 text-muted">{client.document}</td>
                 <td className="px-4 py-3 text-muted">{client.phones.find(Boolean) ?? "—"}</td>
                 <td className="px-4 py-3 text-muted">{client.address.city}/{client.address.state}</td>
+                <td className="px-4 py-3">
+                  <Link
+                    href={`/clientes/novo?cliente=${client.id}`}
+                    aria-label={`Editar ${client.name}`}
+                    className="inline-flex h-input-sm items-center rounded-sm border border-border-input px-3 text-xs font-semibold text-accent hover:bg-surface-muted"
+                  >
+                    Editar
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>

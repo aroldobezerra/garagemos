@@ -363,6 +363,25 @@ export class FakeDataStore implements DataStore {
     return client;
   }
 
+  async updateClient(id: Id, input: ClientInput): Promise<Client> {
+    const state = this.read();
+    const index = state.clients.findIndex((c) => c.id === id);
+    if (index < 0) throw new Error("Cliente não encontrado.");
+    const current = state.clients[index]!;
+    const updated: Client = {
+      ...current,
+      ...input,
+      phones: [...input.phones],
+      address: { ...input.address },
+      id: current.id,
+      orgId: current.orgId,
+      createdAt: current.createdAt,
+    };
+    state.clients[index] = updated;
+    this.write(state);
+    return { ...updated };
+  }
+
   async listVehicles(query = ""): Promise<Vehicle[]> {
     const state = this.read();
     const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
@@ -428,6 +447,25 @@ export class FakeDataStore implements DataStore {
     state.orders.unshift(order);
     this.write(state);
     return order;
+  }
+
+  async updateServiceOrder(id: Id, input: ServiceOrderInput): Promise<ServiceOrder> {
+    const state = this.read();
+    const index = state.orders.findIndex((o) => o.id === id);
+    if (index < 0) throw new Error("Ordem de serviço não encontrada.");
+    const current = state.orders[index]!;
+    const updated: ServiceOrder = {
+      ...current,
+      ...input,
+      id: current.id,
+      orgId: current.orgId,
+      number: current.number,
+      status: current.status,
+      createdAt: current.createdAt,
+    };
+    state.orders[index] = updated;
+    this.write(state);
+    return { ...updated };
   }
 
   async listBudgetItems(orderId: Id): Promise<BudgetItem[]> {

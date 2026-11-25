@@ -162,6 +162,10 @@ export const apiDataStore: DataStore = {
     return request<Client>("/clients", json("POST", input));
   },
 
+  updateClient(id, input) {
+    return request<Client>(`/clients/${id}`, json("PATCH", input));
+  },
+
   listVehicles(search) {
     return request<Vehicle[]>(`/vehicles${query({ q: search })}`);
   },
@@ -184,6 +188,10 @@ export const apiDataStore: DataStore = {
 
   createServiceOrder(input: ServiceOrderInput) {
     return request<ServiceOrder>("/service-orders", json("POST", input));
+  },
+
+  updateServiceOrder(id, input) {
+    return request<ServiceOrder>(`/service-orders/${id}`, json("PATCH", input));
   },
 
   listBudgetItems(orderId) {
