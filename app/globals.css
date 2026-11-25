@@ -170,3 +170,24 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Modelo padrão de OS: apenas o documento, em A4, sem controles da interface. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+
+  html, body {
+    background: var(--color-card) !important;
+    color: var(--color-text) !important;
+  }
+
+  .no-print { display: none !important; }
+
+  [data-print-sheet] {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  tr { break-inside: avoid; }
+}

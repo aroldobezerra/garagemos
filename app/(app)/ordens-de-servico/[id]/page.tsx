@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Printer } from "lucide-react";
+import { Pencil, Printer } from "lucide-react";
 import { useData } from "@/components/data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,7 @@ export default function PainelOrdemPage() {
   const statusTone = order.status === "open" ? "accent" : order.status === "approved" ? "success" : order.status === "delivered" ? "muted" : "danger";
 
   const actions = [
+    { label: "Editar", href: `/ordens-de-servico/${id}/editar` },
     { label: "Itens e orçamento", href: `/ordens-de-servico/${id}/itens` },
     { label: "Pagamento", href: `/ordens-de-servico/${id}/pagamento` },
     { label: "Solicitações de peças", href: `/ordens-de-servico/${id}/pecas` },
@@ -88,9 +89,18 @@ export default function PainelOrdemPage() {
         description={`${vehicle?.brand ?? ""} ${vehicle?.model ?? ""}`.trim() || "Ordem de serviço"}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => window.print()}>
-              <Printer aria-hidden="true" /> Imprimir
-            </Button>
+            <Link
+              href={`/ordens-de-servico/${id}/editar`}
+              className="inline-flex h-input-sm items-center gap-2 rounded-sm border border-border-input px-3 text-xs font-semibold text-text hover:bg-surface-muted"
+            >
+              <Pencil aria-hidden="true" className="h-4 w-4" /> Editar
+            </Link>
+            <Link
+              href={`/ordens-de-servico/${id}/impressao`}
+              className="inline-flex h-input-sm items-center gap-2 rounded-sm border border-border-input px-3 text-xs font-semibold text-text hover:bg-surface-muted"
+            >
+              <Printer aria-hidden="true" className="h-4 w-4" /> Imprimir
+            </Link>
             <Link href={`/ordens-de-servico/${id}/itens`} className="inline-flex h-input-sm items-center rounded-sm bg-accent px-4 text-xs font-semibold text-on-accent">
               Compor orçamento
             </Link>
