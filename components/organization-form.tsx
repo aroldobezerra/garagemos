@@ -8,6 +8,7 @@ import { useData } from "@/components/data-provider";
 import { useCepLookup } from "@/components/use-cep-lookup";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
+import { formatCep } from "@/lib/format";
 import { emptyAddress } from "@/lib/seed";
 import type { Organization } from "@/lib/types";
 
@@ -63,12 +64,14 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
   });
   const { errors, isSubmitting } = form.formState;
   const logo = useWatch({ control: form.control, name: "logo" });
+  const cepField = form.register("address.cep");
   useCepLookup({
     control: form.control,
     setValue: form.setValue,
     cepPath: "address.cep",
     addressPrefix: "address",
     onFound: () => setCepMessage("Endereço preenchido pelo CEP. Confira os dados."),
+    onMissing: () => setCepMessage("CEP não encontrado na base local. Preencha o endereço manualmente."),
   });
 
   async function onLogoChange(event: ChangeEvent<HTMLInputElement>) {
@@ -118,9 +121,15 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
       <div className="grid gap-4 sm:grid-cols-3">
         <InputField
           label="CEP"
-          hint="Ao digitar 8 dígitos, o endereço é preenchido quando disponível na base local."
+          inputMode="numeric"
+          maxLength={9}
+          hint={cepMessage || "Ao digitar 8 dígitos, o endereço é preenchido quando disponível na base local."}
           error={errors.address?.cep?.message}
-          {...form.register("address.cep")}
+          {...cepField}
+          onChange={(event) => {
+            event.target.value = formatCep(event.target.value);
+            void cepField.onChange(event);
+          }}
         />
         <InputField label="Rua / avenida" error={errors.address?.street?.message} {...form.register("address.street")} />
         <InputField label="Número" error={errors.address?.number?.message} {...form.register("address.number")} />
@@ -155,8 +164,8 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
         </p>
       ) : null}
 
-      <Button type="submit" loading={isSubmitting}>
-        Salvar dados da oficina
+      <Button type="submit" loading={isSubmitting} variant="secondary">
+        Salvar alterações
       </Button>
     </form>
   );

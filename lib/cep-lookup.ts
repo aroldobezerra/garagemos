@@ -13,6 +13,8 @@ const knownAddresses: Record<string, CepAddress> = {
   "30130000": { street: "Avenida Afonso Pena", district: "Centro", city: "Belo Horizonte", state: "MG", ibge: "3106200" },
   "80010000": { street: "Rua XV de Novembro", district: "Centro", city: "Curitiba", state: "PR", ibge: "4106902" },
   "90010000": { street: "Avenida Independência", district: "Centro Histórico", city: "Porto Alegre", state: "RS", ibge: "4314902" },
+  "04001001": { street: "Rua Vergueiro", district: "Liberdade", city: "São Paulo", state: "SP", ibge: "3550308" },
+  "13500000": { street: "Rua das Indústrias", district: "Distrito Industrial", city: "Rio Claro", state: "SP", ibge: "3543402" },
 };
 
 export function normalizeCep(value: string): string {

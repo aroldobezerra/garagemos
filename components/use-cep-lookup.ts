@@ -10,6 +10,7 @@ interface CepLookupArgs<T extends FieldValues> {
   cepPath: Path<T>;
   addressPrefix: string;
   onFound?: () => void;
+  onMissing?: (cep: string) => void;
 }
 
 /** Preenche endereço quando o CEP atinge 8 dígitos e existe na base local. */
@@ -19,6 +20,7 @@ export function useCepLookup<T extends FieldValues>({
   cepPath,
   addressPrefix,
   onFound,
+  onMissing,
 }: CepLookupArgs<T>): void {
   const cep = useWatch({ control, name: cepPath });
   const appliedCep = useRef("");
@@ -30,9 +32,12 @@ export function useCepLookup<T extends FieldValues>({
       return;
     }
     if (digits === appliedCep.current) return;
-    const address = lookupAddressByCep(digits);
-    if (!address) return;
     appliedCep.current = digits;
+    const address = lookupAddressByCep(digits);
+    if (!address) {
+      onMissing?.(digits);
+      return;
+    }
     for (const [field, value] of Object.entries(address)) {
       setValue(`${addressPrefix}.${field}` as Path<T>, value as never, {
         shouldDirty: true,
@@ -40,5 +45,5 @@ export function useCepLookup<T extends FieldValues>({
       });
     }
     onFound?.();
-  }, [addressPrefix, cep, control, onFound, setValue]);
+  }, [addressPrefix, cep, control, onFound, onMissing, setValue]);
 }

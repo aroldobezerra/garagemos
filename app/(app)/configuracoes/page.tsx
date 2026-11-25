@@ -63,6 +63,7 @@ export default function ConfiguracoesPage() {
         eyebrow="Configurações"
         title="Dados da oficina, listas e equipe"
         description="Identidade, endereço e os valores usados nos formulários."
+        actions={<Button type="submit" form="organizacao-form">Salvar dados da oficina</Button>}
       />
 
       <section className="grid gap-4 rounded-lg border border-border bg-surface p-4 shadow-card">
