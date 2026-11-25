@@ -13,6 +13,10 @@ const config: Config = {
           DEFAULT: "var(--color-surface)",
           muted: "var(--color-surface-muted)",
         },
+        card: {
+          DEFAULT: "var(--color-card)",
+          border: "var(--color-card-border)",
+        },
         border: {
           DEFAULT: "var(--color-border)",
           input: "var(--color-border-input)",
@@ -37,6 +41,22 @@ const config: Config = {
         warning: {
           DEFAULT: "var(--color-warning)",
           surface: "var(--color-warning-surface)",
+        },
+        nav: {
+          operacao: "var(--color-nav-operacao)",
+          "operacao-surface": "var(--color-nav-operacao-surface)",
+          cadastros: "var(--color-nav-cadastros)",
+          "cadastros-surface": "var(--color-nav-cadastros-surface)",
+          atendimento: "var(--color-nav-atendimento)",
+          "atendimento-surface": "var(--color-nav-atendimento-surface)",
+          catalogo: "var(--color-nav-catalogo)",
+          "catalogo-surface": "var(--color-nav-catalogo-surface)",
+          financas: "var(--color-nav-financas)",
+          "financas-surface": "var(--color-nav-financas-surface)",
+          relatorios: "var(--color-nav-relatorios)",
+          "relatorios-surface": "var(--color-nav-relatorios-surface)",
+          config: "var(--color-nav-config)",
+          "config-surface": "var(--color-nav-config-surface)",
         },
         overlay: "var(--color-overlay)",
       },

@@ -75,10 +75,10 @@ function report(file, label, palette, pairs) {
   });
 
   const lines = rows.map((r) => {
-    if (r.error) return `  ??    ${r.fg.padEnd(24)} on ${r.bg.padEnd(20)} ${r.error}`;
+    if (r.error) return `  ??    ${r.fg.padEnd(24)} on ${r.bg.padEnd(20)} ${r.error}`.trimEnd();
     const grade = r.size === "ui" ? (r.aa ? "PASS" : "FAIL") : r.aaa ? "AAA" : r.aa ? "AA" : "FAIL";
     const suffix = r.size === "normal" ? "" : ` ${r.size}`;
-    return `  ${grade.padEnd(5)} ${String(r.ratio).padStart(5)}:1  ${r.fg.padEnd(24)} on ${r.bg.padEnd(20)}${suffix}`;
+    return `  ${grade.padEnd(5)} ${String(r.ratio).padStart(5)}:1  ${r.fg.padEnd(24)} on ${r.bg.padEnd(20)}${suffix}`.trimEnd();
   });
   const fails = rows.filter((r) => r.error || !r.aa).length;
   const title = label ? `${path.basename(file)} — ${label}` : path.basename(file);

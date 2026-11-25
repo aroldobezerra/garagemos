@@ -18,6 +18,7 @@ import {
   Users,
   Wrench,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useData } from "./data-provider";
@@ -26,9 +27,23 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { cn, initials } from "@/lib/format";
 import { SCREENS } from "@/lib/screens";
 
-const nav = [
+type NavTone = "operacao" | "cadastros" | "atendimento" | "catalogo" | "financas" | "relatorios" | "config";
+
+/** Classes estáticas para o Tailwind encontrar os tons sem hex nos componentes. */
+const navToneClass: Record<NavTone, string> = {
+  operacao: "bg-nav-operacao-surface text-nav-operacao",
+  cadastros: "bg-nav-cadastros-surface text-nav-cadastros",
+  atendimento: "bg-nav-atendimento-surface text-nav-atendimento",
+  catalogo: "bg-nav-catalogo-surface text-nav-catalogo",
+  financas: "bg-nav-financas-surface text-nav-financas",
+  relatorios: "bg-nav-relatorios-surface text-nav-relatorios",
+  config: "bg-nav-config-surface text-nav-config",
+};
+
+const nav: Array<{ label: string; tone: NavTone; items: Array<{ id: string; icon: LucideIcon }> }> = [
   {
     label: "Operação",
+    tone: "operacao",
     items: [
       { id: "D01", icon: LayoutDashboard },
       { id: "S18", icon: CalendarDays },
@@ -37,6 +52,7 @@ const nav = [
   },
   {
     label: "Cadastros",
+    tone: "cadastros",
     items: [
       { id: "S04", icon: Users },
       { id: "S06", icon: Wrench },
@@ -44,6 +60,7 @@ const nav = [
   },
   {
     label: "Atendimento",
+    tone: "atendimento",
     items: [
       { id: "S09", icon: ClipboardList },
       { id: "S10", icon: Plus },
@@ -51,6 +68,7 @@ const nav = [
   },
   {
     label: "Catálogo",
+    tone: "catalogo",
     items: [
       { id: "S20", icon: Wrench },
       { id: "S21", icon: Package },
@@ -58,6 +76,7 @@ const nav = [
   },
   {
     label: "Finanças",
+    tone: "financas",
     items: [
       { id: "S24", icon: BarChart3 },
       { id: "S25", icon: BarChart3 },
@@ -65,10 +84,12 @@ const nav = [
   },
   {
     label: "Relatórios",
+    tone: "relatorios",
     items: [{ id: "S28", icon: BarChart3 }],
   },
   {
     label: "Configurações",
+    tone: "config",
     items: [{ id: "S29", icon: Settings }],
   },
 ];
@@ -232,6 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </p>
               {group.items.map(({ id, icon: Icon }) => {
                 const target = href(id);
+                const toneClass = navToneClass[group.tone];
                 const active = pathname === target || (target !== "/dashboard" && pathname.startsWith(`${target}/`));
                 const label = navLabels[id] ?? SCREENS.find((screen) => screen.id === id)?.title ?? id;
                 return (
@@ -247,7 +269,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         : "text-muted hover:bg-surface-muted hover:text-text",
                     )}
                   >
-                    <Icon aria-hidden="true" className="h-input-sm w-input-sm shrink-0" />
+                    <span aria-hidden="true" className={cn("inline-flex h-input-sm w-input-sm shrink-0 items-center justify-center rounded-sm p-1", toneClass)}>
+                      <Icon className="h-3 w-3" />
+                    </span>
                     <span className="truncate">{label}</span>
                   </Link>
                 );

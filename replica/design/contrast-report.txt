@@ -1,27 +1,37 @@
 Contrast report — tokens.json (WCAG 2.2)
-  AAA   14.03:1  text                     on bg                  
-  AAA   14.68:1  text                     on surface             
-  AAA   13.29:1  text                     on accent-surface      
-  AAA    13.5:1  text                     on danger-surface      
-  AAA   13.92:1  text                     on success-surface     
-  AAA   14.07:1  text                     on warning-surface     
-  AAA   13.21:1  text                     on surface-muted       
-  AA     5.65:1  text-muted               on bg                  
-  AA     5.91:1  text-muted               on surface             
-  AA     5.32:1  text-muted               on surface-muted       
-  AA     5.52:1  on-accent                on accent              
-  AA     6.57:1  on-accent                on danger              
-  AA     5.41:1  on-accent                on success             
-  AA     5.43:1  on-accent                on warning             
-  AA     5.27:1  accent                   on bg                  
-  AA     5.52:1  accent                   on surface             
-  AA     6.28:1  danger                   on bg                  
-  AA     6.57:1  danger                   on surface             
-  AA     5.17:1  success                  on bg                  
-  AA     5.41:1  success                  on surface             
-  AA     5.19:1  warning                  on bg                  
-  AA     5.43:1  warning                  on surface             
+  AAA   14.03:1  text                     on bg
+  AAA   14.68:1  text                     on surface
+  AAA   13.29:1  text                     on accent-surface
+  AAA    13.5:1  text                     on danger-surface
+  AAA   13.92:1  text                     on success-surface
+  AAA   14.07:1  text                     on warning-surface
+  AAA   13.21:1  text                     on surface-muted
+  AAA   13.92:1  text                     on card
+  AA      5.6:1  text-muted               on card
+  AA     5.23:1  accent                   on card
+  PASS   4.84:1  nav-operacao             on nav-operacao-surface ui
+  PASS   4.84:1  nav-cadastros            on nav-cadastros-surface ui
+  PASS   4.97:1  nav-atendimento          on nav-atendimento-surface ui
+  PASS   6.14:1  nav-catalogo             on nav-catalogo-surface ui
+  PASS   4.82:1  nav-financas             on nav-financas-surface ui
+  PASS    5.5:1  nav-relatorios           on nav-relatorios-surface ui
+  PASS   6.45:1  nav-config               on nav-config-surface   ui
+  AA     5.65:1  text-muted               on bg
+  AA     5.91:1  text-muted               on surface
+  AA     5.32:1  text-muted               on surface-muted
+  AA     5.52:1  on-accent                on accent
+  AA     6.57:1  on-accent                on danger
+  AA     5.41:1  on-accent                on success
+  AA     5.43:1  on-accent                on warning
+  AA     5.27:1  accent                   on bg
+  AA     5.52:1  accent                   on surface
+  AA     6.28:1  danger                   on bg
+  AA     6.57:1  danger                   on surface
+  AA     5.17:1  success                  on bg
+  AA     5.41:1  success                  on surface
+  AA     5.19:1  warning                  on bg
+  AA     5.43:1  warning                  on surface
   PASS   4.62:1  border-input             on bg                   ui
   PASS   4.83:1  border-input             on surface              ui
 
-  24 pairs, 0 failing AA
+  34 pairs, 0 failing AA
