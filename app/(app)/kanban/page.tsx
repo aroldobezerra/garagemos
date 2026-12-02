@@ -51,7 +51,7 @@ export default function KanbanPage() {
               <section key={column.id} className="grid content-start gap-2 rounded-lg border border-border bg-surface-muted p-4">
                 <header className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-text">{column.name}</h2>
-                  <Badge>{group.length}</Badge>
+                  <Badge label={`${group.length} ordens`}>{group.length}</Badge>
                 </header>
                 {group.length === 0 ? (
                   <p className="rounded-sm border border-border bg-surface px-3 py-4 text-xs text-muted">Nenhuma ordem aqui.</p>

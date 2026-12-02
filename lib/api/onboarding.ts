@@ -1,5 +1,6 @@
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { HttpError } from "@/lib/http";
+import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import type { OnboardingInput, Session } from "@/lib/types";
 import { toMember, toOrganization } from "./mappers";
@@ -19,7 +20,7 @@ const seedOptions: Array<{ domain: string; name: string; position: number }> = [
 function slugify(name: string): string {
   const base = name
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
@@ -27,10 +28,10 @@ function slugify(name: string): string {
   return `${base || "oficina"}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-async function sessionFromMembership(admin: ReturnType<typeof getSupabaseAdmin>, userId: string, orgId: string): Promise<Session> {
+async function sessionFromMembership(supabase: SupabaseClient, userId: string, orgId: string): Promise<Session> {
   const [{ data: org }, { data: membership }] = await Promise.all([
-    admin.from("organizations").select("*").eq("id", orgId).single(),
-    admin
+    supabase.from("organizations").select("*").eq("id", orgId).single(),
+    supabase
       .from("organization_members")
       .select("*, profiles(full_name, email)")
       .eq("org_id", orgId)
@@ -42,10 +43,11 @@ async function sessionFromMembership(admin: ReturnType<typeof getSupabaseAdmin>,
   return { org: toOrganization(org), member: toMember(membership, profile) };
 }
 
-/** Cria oficina + owner + configuração inicial numa única transação lógica com service_role. */
+/** Cria oficina + owner + configuração inicial usando a sessão autenticada do usuário. */
 export async function ensureOrganization(user: User, input: OnboardingInput): Promise<Session> {
-  const admin = getSupabaseAdmin();
-  const { data: existing } = await admin
+  // Bootstrap usa service_role: RLS de organizations/members/options bloqueia o primeiro vínculo.
+  const supabase = getSupabaseAdmin();
+  const { data: existing } = await supabase
     .from("organization_members")
     .select("org_id")
     .eq("user_id", user.id)
@@ -54,9 +56,13 @@ export async function ensureOrganization(user: User, input: OnboardingInput): Pr
     .limit(1)
     .maybeSingle();
 
-  if (existing) return sessionFromMembership(admin, user.id, existing.org_id as string);
+  if (existing) {
+    const session = await sessionFromMembership(supabase, user.id, existing.org_id as string);
+    session.member.platformAdmin = isPlatformAdminEmail(user.email);
+    return session;
+  }
 
-  const { data: org, error: orgError } = await admin
+  const { data: org, error: orgError } = await supabase
     .from("organizations")
     .insert({
       name: input.name,
@@ -71,21 +77,23 @@ export async function ensureOrganization(user: User, input: OnboardingInput): Pr
     .single();
   if (orgError || !org) throw new HttpError(500, "Não foi possível criar a oficina.");
 
-  const { error: profileError } = await admin
+  const ownerName = input.ownerName?.trim() || input.name;
+  const { error: profileError } = await supabase
     .from("profiles")
-    .upsert({ id: user.id, full_name: input.name, locale: "pt-BR" }, { onConflict: "id" });
+    .upsert({ id: user.id, full_name: ownerName, locale: "pt-BR" }, { onConflict: "id" });
   if (profileError) throw new HttpError(500, "Não foi possível criar o perfil.");
 
-  const { error: memberError } = await admin
+  const { error: memberError } = await supabase
     .from("organization_members")
     .insert({ org_id: org.id, user_id: user.id, role: "owner" });
   if (memberError) throw new HttpError(500, "Não foi possível vincular o proprietário.");
 
-  const { error: optionsError } = await admin.from("setting_options").insert(
+  const { error: optionsError } = await supabase.from("setting_options").insert(
     seedOptions.map((option) => ({ ...option, org_id: org.id })),
   );
   if (optionsError) throw new HttpError(500, "Não foi possível criar as listas iniciais.");
 
-  await admin.auth.admin.updateUserById(user.id, { user_metadata: { onboarding_done: true } });
-  return sessionFromMembership(admin, user.id, org.id as string);
+  const session = await sessionFromMembership(supabase, user.id, org.id as string);
+  session.member.platformAdmin = isPlatformAdminEmail(user.email);
+  return session;
 }

@@ -100,7 +100,7 @@ export default function ChecklistsOrdemPage() {
                       {...register(`answers.${index}.result`)}
                       className="h-4 w-4 accent-accent"
                     />
-                    <Badge tone={option.tone}>{option.label}</Badge>
+                    <Badge tone={option.tone} label={option.label}>{option.label}</Badge>
                   </label>
                 ))}
               </div>

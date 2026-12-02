@@ -112,7 +112,7 @@ export default function PagamentoOrdemPage() {
           </SelectField>
           <InputField label="Parcelas" type="number" inputMode="numeric" error={errors.installments?.message} {...form.register("installments")} />
           <div className="flex items-center justify-end gap-2">
-            {payment && <Badge tone="success">Negociação salva</Badge>}
+            {payment && <Badge tone="success" label="Negociação salva">Negociação salva</Badge>}
             <Button type="submit" loading={formState.isSubmitting}>Salvar negociação</Button>
           </div>
         </form>

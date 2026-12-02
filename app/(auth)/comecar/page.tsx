@@ -17,6 +17,7 @@ import { onlyDigits } from "@/lib/format";
 const FORM_ID = "comecar-form";
 
 const schema = z.object({
+  ownerName: z.string().min(3, "Informe seu nome."),
   name: z.string().min(3, "Informe o nome da oficina."),
   email: z.string().email("Informe um e-mail válido."),
   phone: z.string().min(8, "Informe um telefone com DDD."),
@@ -28,7 +29,7 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
-const defaults: Values = { name: "", email: "", phone: "", document: "", password: "" };
+const defaults: Values = { ownerName: "", name: "", email: "", phone: "", document: "", password: "" };
 
 const benefits = [
   { icon: ClipboardList, tone: "accent", title: "Cadastros prontos", text: "Cliente e veículo ligados a cada ordem." },
@@ -81,6 +82,13 @@ export default function ComeçarPage() {
           ) : null}
 
           <form id={FORM_ID} className="grid gap-4" method="post" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+            <InputField
+              label="Seu nome"
+              placeholder="Nome do responsável pela oficina"
+              autoComplete="name"
+              error={errors.ownerName?.message}
+              {...form.register("ownerName")}
+            />
             <InputField
               label="Nome da oficina"
               placeholder="Como aparece para o cliente"

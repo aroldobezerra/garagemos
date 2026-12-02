@@ -9,6 +9,7 @@ const config: Config = {
     extend: {
       colors: {
         bg: "var(--color-bg)",
+        "bg-surface": "var(--color-bg-surface)",
         surface: {
           DEFAULT: "var(--color-surface)",
           muted: "var(--color-surface-muted)",
@@ -58,7 +59,17 @@ const config: Config = {
           config: "var(--color-nav-config)",
           "config-surface": "var(--color-nav-config-surface)",
         },
+        sidebar: {
+          DEFAULT: "var(--color-sidebar)",
+          border: "var(--color-sidebar-border)",
+          text: "var(--color-sidebar-text)",
+          muted: "var(--color-sidebar-muted)",
+          hover: "var(--color-sidebar-hover)",
+          active: "var(--color-sidebar-active)",
+          "active-text": "var(--color-sidebar-active-text)",
+        },
         overlay: "var(--color-overlay)",
+        focus: "var(--color-focus)",
       },
       fontFamily: {
         sans: ["var(--font-sans)"],

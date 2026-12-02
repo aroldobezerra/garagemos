@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "./button";
 
 export function Dialog({
@@ -21,6 +22,8 @@ export function Dialog({
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
+    const mainContent = document.querySelector("main") ?? document.querySelector("#conteudo");
+    mainContent?.setAttribute("inert", "");
     const focusable = panelRef.current?.querySelector<HTMLElement>(
       "button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])",
     );
@@ -52,13 +55,14 @@ export function Dialog({
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
+      mainContent?.removeAttribute("inert");
       previous?.focus();
     };
   }, [open, onClose]);
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
       <div
         ref={panelRef}
@@ -66,12 +70,12 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
         aria-describedby={description ? "dialog-description" : undefined}
-        className="max-h-dialog w-full max-w-content overflow-y-auto rounded-lg bg-surface p-4 shadow-pop"
+        className="max-w-lg w-full rounded-xl bg-surface shadow-pop border border-card-border p-4 sm:p-6 min-w-0"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="grid gap-1">
-            <h2 id="dialog-title" className="text-lg font-semibold text-text">{title}</h2>
-            {description && <p id="dialog-description" className="text-sm text-muted">{description}</p>}
+            <h2 id="dialog-title" className="text-lg font-bold text-text">{title}</h2>
+            {description && <p id="dialog-description" className="text-sm text-text-muted">{description}</p>}
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Fechar janela">
             Fechar
@@ -79,6 +83,7 @@ export function Dialog({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

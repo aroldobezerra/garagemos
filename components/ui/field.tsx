@@ -9,17 +9,18 @@ interface FieldShellProps {
   hint?: string;
   error?: string;
   className?: string;
+  labelHidden?: boolean;
   children: React.ReactNode;
 }
 
-function FieldShell({ id, label, hint, error, className, children }: FieldShellProps) {
+function FieldShell({ id, label, hint, error, className, labelHidden, children }: FieldShellProps) {
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div className={cn("grid gap-1", className)}>
-      <label htmlFor={id} className="text-xs font-semibold text-text">
+    <div className={cn("form-group", className)}>
+      <label htmlFor={id} className={cn("form-label", labelHidden && "sr-only")}>
         {label}
       </label>
       {React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
@@ -27,16 +28,14 @@ function FieldShell({ id, label, hint, error, className, children }: FieldShellP
         "aria-invalid": error ? true : undefined,
         "aria-describedby": describedBy,
       })}
-      {hint && <span id={hintId} className="text-xs text-muted">{hint}</span>}
-      {error && <span id={errorId} role="alert" className="text-xs text-danger">{error}</span>}
+      {hint && <span id={hintId} className="text-xs text-text-muted mt-1 block">{hint}</span>}
+      {error && <span id={errorId} role="alert" className="text-xs text-danger mt-1 block">{error}</span>}
     </div>
   );
 }
 
 const controlClass =
-  "w-full rounded-sm border border-border-input bg-surface px-3 text-sm text-text placeholder:text-muted " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg " +
-  "aria-[invalid=true]:border-danger disabled:bg-surface-muted disabled:text-muted";
+  "block w-full rounded-lg border border-border-input bg-surface px-4 py-3 text-base text-text placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent-surface focus:outline-none transition-all duration-200 disabled:bg-surface-muted disabled:text-text-muted disabled:cursor-not-allowed";
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -49,7 +48,14 @@ export function InputField({ label, hint, error, fieldClassName, name, id, class
   const fieldId = id ?? name ?? React.useId();
   return (
     <FieldShell id={fieldId} label={label} hint={hint} error={error} className={fieldClassName}>
-      <input id={fieldId} name={name} className={cn(controlClass, "h-input-md", className)} {...props} />
+      <input
+        id={fieldId}
+        name={name}
+        className={cn(controlClass, "input-field", error && "border-danger", className)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
+        {...props}
+      />
     </FieldShell>
   );
 }
@@ -59,13 +65,21 @@ type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
   hint?: string;
   error?: string;
   fieldClassName?: string;
+  labelHidden?: boolean;
 };
 
-export function SelectField({ label, hint, error, fieldClassName, name, id, className, children, ...props }: SelectProps) {
+export function SelectField({ label, hint, error, fieldClassName, labelHidden, name, id, className, children, ...props }: SelectProps) {
   const fieldId = id ?? name ?? React.useId();
   return (
-    <FieldShell id={fieldId} label={label} hint={hint} error={error} className={fieldClassName}>
-      <select id={fieldId} name={name} className={cn(controlClass, "h-input-md", className)} {...props}>
+    <FieldShell id={fieldId} label={label} hint={hint} error={error} className={fieldClassName} labelHidden={labelHidden}>
+      <select
+        id={fieldId}
+        name={name}
+        className={cn(controlClass, "select-field", error && "border-danger", className)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
+        {...props}
+      >
         {children}
       </select>
     </FieldShell>
@@ -87,7 +101,9 @@ export function TextareaField({ label, hint, error, fieldClassName, name, id, cl
         id={fieldId}
         name={name}
         rows={rows}
-        className={cn(controlClass, "py-2", className)}
+        className={cn("textarea-field", error && "border-danger", className)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
         {...props}
       />
     </FieldShell>
@@ -97,29 +113,62 @@ export function TextareaField({ label, hint, error, fieldClassName, name, id, cl
 type CheckboxProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
+  id?: string;
+  name?: string;
+  className?: string;
 };
 
 export function CheckboxField({ label, hint, id, name, className, ...props }: CheckboxProps) {
   const fieldId = id ?? name ?? React.useId();
   const hintId = hint ? `${fieldId}-hint` : undefined;
   return (
-    <div className="grid gap-1">
-      <div className="flex min-h-row items-center gap-2">
-        <input
-          id={fieldId}
-          name={name}
-          type="checkbox"
-          className={cn(
-            "h-4 w-4 rounded-sm border border-border-input accent-accent",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-            className,
-          )}
-          aria-describedby={hintId}
-          {...props}
-        />
-        <label htmlFor={fieldId} className="text-sm text-text">{label}</label>
-      </div>
-      {hint && <span id={hintId} className="text-xs text-muted">{hint}</span>}
+    <div className="checkbox-field">
+      <input
+        id={fieldId}
+        name={name}
+        type="checkbox"
+        className="w-4 h-4 rounded border border-border-input bg-surface text-accent focus:ring-2 focus:ring-accent focus:ring-offset-0 disabled:bg-surface-muted disabled:border-border-input disabled:text-text-muted cursor-pointer transition-all duration-200"
+        aria-describedby={hintId}
+        {...props}
+      />
+      <label htmlFor={fieldId} className="text-sm text-text cursor-pointer">{label}</label>
+      {hint && <span id={hintId} className="text-xs text-text-muted ml-1 block">{hint}</span>}
     </div>
+  );
+}
+
+/* Section group for forms - visual separation */
+interface SectionGroupProps {
+  title?: string;
+  description?: string;
+  children: React.ReactNode;
+}
+
+export function SectionGroup({ title, description, children }: SectionGroupProps) {
+  return (
+    <div className="section-group">
+      {title && (
+        <div className="card-header">
+          <h3 className="card-title">{title}</h3>
+          {description && <p className="card-subtitle">{description}</p>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/* Form fieldset for grouping related fields */
+interface FieldsetProps {
+  legend?: string;
+  children: React.ReactNode;
+}
+
+export function Fieldset({ legend, children }: FieldsetProps) {
+  return (
+    <fieldset className="border border-border rounded-lg p-5 my-6">
+      {legend && <legend className="px-2 text-xs font-semibold text-text-subtle uppercase tracking-wider">{legend}</legend>}
+      <div className="grid gap-4">{children}</div>
+    </fieldset>
   );
 }

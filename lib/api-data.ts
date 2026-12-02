@@ -1,7 +1,16 @@
 import type {
   Approval,
+  Budget,
+  BudgetInput,
   BudgetItem,
   BudgetItemInput,
+  CashMovement,
+  CashMovementInput,
+  CashRegister,
+  CashRegisterInput,
+  Sale,
+  SaleInput,
+  SaleResult,
   CatalogInput,
   CatalogItem,
   CatalogKind,
@@ -15,10 +24,17 @@ import type {
   LoginInput,
   Member,
   MemberInput,
+  NFe,
+  NFeInput,
+  NPS,
+  NPSInput,
   OnboardingInput,
   OptionDomain,
   Organization,
   OrganizationInput,
+  OrganizationStatus,
+  PlanType,
+  PasswordChangeInput,
   OrderAnalysis,
   OrderSend,
   PartRequest,
@@ -28,17 +44,31 @@ import type {
   PaymentInput,
   Photo,
   PhotoInput,
+  Role,
   SendInput,
   ServiceOrder,
   ServiceOrderInput,
   Session,
   SettingOption,
-  Appointment,
+  StockMovement,
+  StockMovementInput,
   Summary,
+  Supplier,
+  SupplierInput,
   Vehicle,
   VehicleInput,
+  PurchaseOrder,
+  PurchaseOrderInput,
+  PurchaseOrderItem,
+  PurchaseOrderItemInput,
+  PurchaseOrderStatus,
   OrderStatus,
-  Role,
+  Appointment,
+  NFePurchaseImport,
+  NFePurchaseImportInput,
+  NFePurchaseItemImport,
+  NFePurchaseItemImportInput,
+  NFeImportStatus,
 } from "@/lib/types";
 
 async function readError(response: Response): Promise<string> {
@@ -118,6 +148,11 @@ export const apiDataStore: DataStore = {
     return currentSession();
   },
 
+  async changePassword(input: PasswordChangeInput) {
+    await authRequest("/change-password", input);
+    return currentSession();
+  },
+
   async logout() {
     await authRequest("/logout", {});
   },
@@ -138,6 +173,26 @@ export const apiDataStore: DataStore = {
     return request<Organization>("/settings/organization", json("PATCH", input));
   },
 
+  listOrganizations() {
+    return request<Organization[]>("/organizations");
+  },
+
+  createOrganization(input: OrganizationInput) {
+    return request<Organization>("/organizations", json("POST", input));
+  },
+
+  updateOrganizationStatus(id: Id, status: OrganizationStatus) {
+    return request<Organization>(`/organizations/${id}/status`, json("PATCH", { status }));
+  },
+
+  setOrganizationPlan(id: Id, plan: PlanType, planStatus: "active" | "past_due" | "canceled" | "trial") {
+    return request<Organization>(`/organizations/${id}/plan`, json("PATCH", { plan, planStatus }));
+  },
+
+  deleteOrganization(id: Id) {
+    return request<void>(`/organizations/${id}`, { method: "DELETE" });
+  },
+
   addMember(input: MemberInput) {
     return request<Member>("/settings/team", json("POST", input));
   },
@@ -148,6 +203,14 @@ export const apiDataStore: DataStore = {
 
   setMemberActive(id: Id, active: boolean) {
     return request<Member>(`/settings/team/${id}`, json("PATCH", { active }));
+  },
+
+  removeMember(id: Id) {
+    return request<void>(`/settings/team/${id}`, { method: "DELETE" });
+  },
+
+  setMemberModuleAccess(id: Id, access: Record<string, boolean>) {
+    return request<Member>(`/settings/team/${id}`, json("PATCH", { moduleAccess: access }));
   },
 
   listClients(search) {
@@ -274,12 +337,36 @@ export const apiDataStore: DataStore = {
     return request<CatalogItem[]>(`/catalog/${kind}`);
   },
 
+  listBudgets() {
+    return request<Budget[]>("/budgets");
+  },
+
+  createBudget(input: BudgetInput) {
+    return request<Budget>("/budgets", json("POST", input));
+  },
+
+  getBudget(id: Id) {
+    return request<Budget | null>(`/budgets/${id}`);
+  },
+
+  updateBudget(id: Id, input: BudgetInput) {
+    return request<Budget>(`/budgets/${id}`, json("PATCH", input));
+  },
+
   createCatalogItem(input: CatalogInput) {
     return request<CatalogItem>(`/catalog/${input.kind}`, json("POST", input));
   },
 
+  updateCatalogItem(id: Id, input: CatalogInput) {
+    return request<CatalogItem>(`/catalog/${input.kind}/${id}`, json("PATCH", input));
+  },
+
   setCatalogActive(id, active) {
     return request<CatalogItem>(`/catalog/all/${id}`, json("PATCH", { active }));
+  },
+
+  deleteCatalogItem(kind: CatalogKind, id: Id) {
+    return request<void>(`/catalog/${kind}/${id}`, { method: "DELETE" });
   },
 
   listAppointments() {
@@ -308,5 +395,117 @@ export const apiDataStore: DataStore = {
 
   getSummary() {
     return request<Summary>("/reports/summary");
+  },
+
+  getCashRegister() {
+    return request<CashRegister | null>("/cash-register");
+  },
+
+  openCashRegister(input: { openingAmountCents: number; notes: string }) {
+    return request<CashRegister>("/cash-register", json("POST", input));
+  },
+
+  closeCashRegister(input: { closingAmountCents: number; notes: string }) {
+    return request<CashRegister>("/cash-register/close", json("POST", input));
+  },
+
+  listCashMovements() {
+    return request<CashMovement[]>("/cash-movements");
+  },
+
+  addCashMovement(input: CashMovementInput) {
+    return request<CashMovement>("/cash-movements", json("POST", input));
+  },
+
+  listSales() {
+    return request<Sale[]>("/sales");
+  },
+
+  createSale(input: SaleInput) {
+    return request<SaleResult>("/sales", json("POST", input));
+  },
+
+  listNFe() {
+    return request<NFe[]>("/nfe");
+  },
+
+  createNFe(input: NFeInput) {
+    return request<NFe>("/nfe", json("POST", input));
+  },
+
+  cancelNFe(id: Id) {
+    return request<NFe>(`/nfe/${id}`, json("DELETE", {}));
+  },
+
+  listNPS() {
+    return request<NPS[]>("/nps");
+  },
+
+  saveNPS(input: NPSInput) {
+    return request<NPS>("/nps", json("POST", input));
+  },
+
+  listSuppliers() {
+    return request<Supplier[]>("/suppliers");
+  },
+
+  createSupplier(input: SupplierInput) {
+    return request<Supplier>("/suppliers", json("POST", input));
+  },
+
+  updateSupplier(id: Id, input: SupplierInput) {
+    return request<Supplier>(`/suppliers/${id}`, json("PATCH", input));
+  },
+
+  setSupplierActive(id: Id, active: boolean) {
+    return request<Supplier>(`/suppliers/${id}/active`, json("PATCH", { active }));
+  },
+
+  listPurchaseOrders() {
+    return request<PurchaseOrder[]>("/purchase-orders");
+  },
+
+  createPurchaseOrder(input: PurchaseOrderInput) {
+    return request<PurchaseOrder>("/purchase-orders", json("POST", input));
+  },
+
+  updatePurchaseOrderStatus(id: Id, status: PurchaseOrderStatus) {
+    return request<PurchaseOrder>(`/purchase-orders/${id}/status`, json("PATCH", { status }));
+  },
+
+  listPurchaseOrderItems(purchaseOrderId: Id) {
+    return request<PurchaseOrderItem[]>(`/purchase-orders/${purchaseOrderId}/items`);
+  },
+
+  addPurchaseOrderItem(purchaseOrderId: Id, input: PurchaseOrderItemInput) {
+    return request<PurchaseOrderItem>(`/purchase-orders/${purchaseOrderId}/items`, json("POST", input));
+  },
+
+  receivePurchaseOrderItem(itemId: Id, receivedQuantity: number) {
+    return request<PurchaseOrderItem>(`/purchase-orders/items/${itemId}/receive`, json("POST", { receivedQuantity }));
+  },
+
+  listStockMovements(catalogItemId?: Id) {
+    return request<StockMovement[]>(`/stock-movements${query({ catalogItemId: catalogItemId ?? undefined })}`);
+  },
+
+  stockAdjustment(input: StockMovementInput) {
+    return request<StockMovement>("/stock-movements", json("POST", input));
+  },
+
+  listNFePurchaseImports() {
+    return request<NFePurchaseImport[]>("/nfe-purchase-imports");
+  },
+
+  importNFePurchase(input: { fileName: string; xmlContent: string }) {
+    return request<NFePurchaseImport>("/nfe-purchase-imports", json("POST", input));
+  },
+
+  listNFePurchaseImportItems(importId: Id) {
+    return request<NFePurchaseItemImport[]>(`/nfe-purchase-imports/${importId}/items`);
+  },
+
+  confirmNFePurchaseImport(importId: Id) {
+    return request<NFePurchaseImport>(`/nfe-purchase-imports/${importId}/confirm`, json("POST", {}));
   },
 };

@@ -95,7 +95,7 @@ export default function EnvioOrdemPage() {
                 <li key={send.id} className="grid gap-1 rounded-sm border border-border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-text">{channelLabels[send.channel]}</span>
-                    <Badge tone="success">Enviado</Badge>
+                    <Badge tone="success" label="Enviado">Enviado</Badge>
                   </div>
                   <span className="text-xs text-muted">{send.recipient}</span>
                   <span className="text-xs text-muted">{formatDateTime(send.sentAt)}</span>

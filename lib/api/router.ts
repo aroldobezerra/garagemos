@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { can, requireMember, requireRole, type AuthContext } from "@/lib/api/auth";
+import { can, isTechnician, requireMember, requireModule, requireRole, type AuthContext } from "@/lib/api/auth";
 import { sendTransactional, orderEmailHtml } from "@/lib/api/email";
 import { createOrderLink } from "@/lib/api/links";
 import { ensureOrganization } from "@/lib/api/onboarding";
@@ -7,14 +7,23 @@ import {
   accountToRow,
   appointmentToRow,
   budgetItemToRow,
+  budgetToRow,
+  budgetTotalItemRow,
+  cashMovementToRow,
   catalogToRow,
   clientContactsFromInput,
   clientToRow,
   partRequestToRow,
+  saleItemToRow,
+  saleToRow,
   serviceOrderToRow,
+  supplierToRow,
   toAccount,
   toAppointment,
+  toBudget,
   toBudgetItem,
+  toCashMovement,
+  toCashRegister,
   toCatalogItem,
   toChecklistAnswer,
   toClient,
@@ -22,22 +31,59 @@ import {
   toPartRequest,
   toPayment,
   toPhoto,
+  toSale,
   toSend,
   toServiceOrder,
   toOrganization,
+  toSupplier,
   toVehicle,
   vehicleToRow,
 } from "@/lib/api/mappers";
+import { isCashInflow } from "@/lib/cash-movements";
+import { resolveModuleAccess } from "@/lib/modules";
+import { passwordSchema } from "@/lib/password";
+import { isPlatformAdminEmail } from "@/lib/platform-admin";
+import { fromDbRole, toDbRole } from "@/lib/roles";
 import { assertAllowed, assertFound, HttpError, noContent, ok, parseBody, parseQuery, problem } from "@/lib/http";
 import { rateLimit, clientKey } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import type { Approval, CatalogKind, OrderStatus, PartStatus, Role } from "@/lib/types";
+import type { Approval, CashMovementType, CatalogKind, OrderStatus, PartStatus } from "@/lib/types";
 
 type SupabaseServer = Awaited<ReturnType<typeof getSupabaseServer>>;
 type Row = Record<string, any>;
 
 const idSchema = z.string().uuid("Identificador inválido.");
+
+const budgetBodySchema = z.object({
+  clientId: z.string().uuid("Selecione o cliente."),
+  vehicleId: z.string().uuid("Selecione o veículo."),
+  description: z.string().min(2, "Descreva o orçamento."),
+  validUntil: z.string().min(1, "Informe a validade."),
+  totalCents: z.coerce.number().min(0, "Informe um valor válido."),
+});
+
+const saleBodySchema = z.object({
+  clientId: z.string().uuid("Selecione o cliente."),
+  serviceOrderId: z.string().uuid().nullable().optional(),
+  description: z.string().min(2, "Descreva a venda."),
+  totalCents: z.coerce.number().int().positive("Informe um valor maior que zero."),
+  paymentMethod: z.string().min(1),
+  reference: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  payments: z.array(z.object({
+    method: z.string().min(1),
+    amountCents: z.coerce.number().int().nonnegative(),
+  })).min(1, "Informe ao menos uma forma de pagamento."),
+  items: z.array(z.object({
+    kind: z.enum(["product", "service", "manual"]),
+    catalogId: z.string().uuid().nullable().optional(),
+    description: z.string().min(1),
+    quantity: z.coerce.number().positive(),
+    unitPriceCents: z.coerce.number().int().nonnegative(),
+    totalCents: z.coerce.number().int().nonnegative(),
+  })),
+});
 
 const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
 
@@ -52,7 +98,7 @@ async function optionsFor(ctx: AuthContext): Promise<Row[]> {
 async function membersFor(ctx: AuthContext): Promise<Row[]> {
   const { data } = await ctx.supabase
     .from("organization_members")
-    .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+    .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
     .eq("org_id", ctx.orgId);
   return data ?? [];
 }
@@ -64,7 +110,11 @@ async function orderFor(ctx: AuthContext, orderId: string): Promise<Row> {
     .eq("org_id", ctx.orgId)
     .eq("id", orderId)
     .maybeSingle();
-  return assertFound(data, "Ordem de serviço não encontrada.");
+  const row = assertFound(data, "Ordem de serviço não encontrada.");
+  if (isTechnician(ctx) && row.responsible_id !== ctx.memberId) {
+    throw new HttpError(403, "Esta ordem não está atribuída a você.");
+  }
+  return row;
 }
 
 function profileName(row: Row): string {
@@ -116,13 +166,19 @@ async function handleMe(request: Request) {
     const metadata = (data.user.user_metadata ?? {}) as Row;
     const onboarding = metadata.onboarding as Row | undefined;
     if (!onboarding?.name || !onboarding?.email) throw new HttpError(403, "Sua conta ainda não pertence a uma oficina.");
-    const session = await ensureOrganization(data.user, {
-      name: text(onboarding.name),
-      email: text(onboarding.email),
-      phone: text(onboarding.phone),
-      document: text(onboarding.document),
-    });
-    return ok(session);
+    try {
+      const session = await ensureOrganization(data.user, {
+        name: text(onboarding.name),
+        ownerName: text(onboarding.ownerName) || text(metadata.full_name) || text(onboarding.name),
+        email: text(onboarding.email),
+        phone: text(onboarding.phone),
+        document: text(onboarding.document),
+      });
+      return ok(session);
+    } catch (error) {
+      console.error("[api/me] ensureOrganization:", error);
+      throw error;
+    }
   }
 
   const { data: org } = await supabase.from("organizations").select("*").eq("id", membership.org_id).single();
@@ -139,8 +195,11 @@ async function handleMe(request: Request) {
       orgId: member.org_id,
       name: profile?.full_name ?? "",
       email: profile?.email ?? data.user.email ?? "",
-      role: member.role === "employee" ? "technician" : member.role,
+      role: fromDbRole(member.role),
       active: member.active,
+      moduleAccess: (member.module_access as Record<string, boolean> | null) ?? undefined,
+      mustChangePassword: member.must_change_password === true,
+      platformAdmin: isPlatformAdminEmail(data.user.email),
     },
   });
 }
@@ -263,6 +322,75 @@ async function handleClients(ctx: AuthContext, request: Request, rest: string[])
   throw new HttpError(405, "Método não permitido.");
 }
 
+async function handleSuppliers(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const query = parseQuery(request, z.object({ q: z.string().optional() }));
+      let builder = ctx.supabase.from("suppliers").select("*").eq("org_id", ctx.orgId);
+      if (query.q) {
+        const safe = query.q.replace(/[%,()]/g, " ").trim();
+        builder = builder.or(`name.ilike.%${safe}%,document.ilike.%${safe}%,trade_name.ilike.%${safe}%`);
+      }
+      const { data, error } = await builder.order("name").limit(300);
+      if (error) throw new HttpError(500, "Não foi possível carregar fornecedores.");
+      return ok((data ?? []).map(toSupplier));
+    }
+    if (request.method === "POST") {
+      const input = await parseBody(request, z.record(z.unknown()));
+      const name = text(input.name).trim();
+      if (!name) throw new HttpError(400, "Informe o nome do fornecedor.");
+      const { data, error } = await ctx.supabase
+        .from("suppliers")
+        .insert(supplierToRow(input, ctx.orgId, true))
+        .select()
+        .single();
+      if (error || !data) throw new HttpError(409, "Não foi possível salvar o fornecedor.");
+      return ok(toSupplier(data), 201);
+    }
+  }
+
+  if (rest.length === 1) {
+    const id = idSchema.parse(rest[0]);
+    if (request.method === "GET") {
+      const { data } = await ctx.supabase
+        .from("suppliers")
+        .select("*")
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .maybeSingle();
+      return ok(data ? toSupplier(data) : null);
+    }
+    if (request.method === "PATCH") {
+      const input = await parseBody(request, z.record(z.unknown()));
+      const { data, error } = await ctx.supabase
+        .from("suppliers")
+        .update(supplierToRow(input, ctx.orgId, false))
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+      if (error || !data) throw new HttpError(409, "Não foi possível salvar o fornecedor.");
+      return ok(toSupplier(data));
+    }
+  }
+
+  if (rest.length === 2 && rest[1] === "active" && request.method === "PATCH") {
+    const id = idSchema.parse(rest[0]);
+    const input = await parseBody(request, z.object({ active: z.boolean() }));
+    const { data, error } = await ctx.supabase
+      .from("suppliers")
+      .update({ active: input.active })
+      .eq("org_id", ctx.orgId)
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    if (error || !data) throw new HttpError(409, "Não foi possível atualizar o fornecedor.");
+    return ok(toSupplier(data));
+  }
+
+  throw new HttpError(405, "Método não permitido.");
+}
+
 async function handleVehicles(ctx: AuthContext, request: Request, rest: string[]) {
   if (rest.length === 0) {
     if (request.method === "GET") {
@@ -302,8 +430,13 @@ async function handleOrders(ctx: AuthContext, request: Request, rest: string[]) 
   if (rest.length === 0) {
     if (request.method === "GET") {
       const query = parseQuery(request, z.object({ q: z.string().optional() }));
+      let ordersQuery = ctx.supabase
+        .from("service_orders")
+        .select("*")
+        .eq("org_id", ctx.orgId);
+      if (isTechnician(ctx)) ordersQuery = ordersQuery.eq("responsible_id", ctx.memberId);
       const [orders, clientNames, plateNames] = await Promise.all([
-        ctx.supabase.from("service_orders").select("*").eq("org_id", ctx.orgId).order("entry_at", { ascending: false }).limit(300),
+        ordersQuery.order("entry_at", { ascending: false }).limit(300),
         clientsMap(ctx),
         vehiclesMap(ctx),
       ]);
@@ -792,6 +925,16 @@ async function handleCatalog(ctx: AuthContext, request: Request, rest: string[])
     if (request.method === "POST") {
       requireRole(ctx, "manage");
       const input = await parseBody(request, z.record(z.unknown()));
+      const barcode = typeof input.barcode === "string" ? input.barcode.trim() : "";
+      if (kind === "product" && barcode) {
+        const { data: duplicate } = await ctx.supabase
+          .from(table)
+          .select("name")
+          .eq("org_id", ctx.orgId)
+          .eq("barcode", barcode)
+          .maybeSingle();
+        if (duplicate) throw new HttpError(409, `Código de barras já usado por "${duplicate.name}".`);
+      }
       const { data, error } = await ctx.supabase
         .from(table)
         .insert(catalogToRow(input, kind, ctx.orgId, true))
@@ -803,15 +946,39 @@ async function handleCatalog(ctx: AuthContext, request: Request, rest: string[])
   }
   if (tail.length === 1 && request.method === "PATCH") {
     requireRole(ctx, "manage");
-    const input = await parseBody(request, z.object({ active: z.boolean() }));
+    const input = await parseBody(request, z.record(z.unknown()));
+    const id = idSchema.parse(tail[0]);
+    const barcode = typeof input.barcode === "string" ? input.barcode.trim() : "";
+    if (kind === "product" && barcode) {
+      const { data: duplicate } = await ctx.supabase
+        .from(table)
+        .select("name")
+        .eq("org_id", ctx.orgId)
+        .eq("barcode", barcode)
+        .neq("id", id)
+        .maybeSingle();
+      if (duplicate) throw new HttpError(409, `Código de barras já usado por "${duplicate.name}".`);
+    }
+    const activeOnly = Object.keys(input).length === 1 && typeof input.active === "boolean" ? input.active : null;
+    const patch = activeOnly === null ? catalogToRow(input, kind, ctx.orgId, false) : { active: activeOnly };
     const { data } = await ctx.supabase
       .from(table)
-      .update({ active: input.active })
+      .update(patch)
       .eq("org_id", ctx.orgId)
-      .eq("id", idSchema.parse(tail[0]))
+      .eq("id", id)
       .select()
       .single();
     return ok(toCatalogItem(assertFound(data), kind));
+  }
+  if (tail.length === 1 && request.method === "DELETE") {
+    requireRole(ctx, "manage");
+    const { error } = await ctx.supabase
+      .from(table)
+      .delete()
+      .eq("org_id", ctx.orgId)
+      .eq("id", idSchema.parse(tail[0]));
+    if (error) throw new HttpError(500, error.message);
+    return noContent();
   }
   throw new HttpError(405, "Método não permitido.");
 }
@@ -881,7 +1048,7 @@ async function handleSummary(ctx: AuthContext) {
   });
 }
 
-const roleSchema = z.enum(["manager", "employee"]);
+const roleSchema = z.enum(["manager", "attendant", "technician", "employee"]);
 
 const organizationSchema = z.object({
   name: z.string().min(3, "Informe o nome da oficina."),
@@ -908,15 +1075,17 @@ function teamDto(rows: Row[], profiles: Row[]) {
     orgId: row.org_id,
     name: profileName(row),
     email: profiles?.find((profile) => profile.id === row.user_id)?.email ?? "",
-    role: row.role === "employee" ? "technician" : (row.role as Role),
+    role: fromDbRole(row.role),
     active: row.active,
+    moduleAccess: (row.module_access as Record<string, boolean> | null) ?? undefined,
+    mustChangePassword: row.must_change_password === true,
   }));
 }
 
 async function teamRows(ctx: AuthContext, includeInactive: boolean): Promise<Row[]> {
   let builder = ctx.supabase
     .from("organization_members")
-    .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+    .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
     .eq("org_id", ctx.orgId)
     .order("created_at");
   if (!includeInactive) builder = builder.eq("active", true);
@@ -925,6 +1094,7 @@ async function teamRows(ctx: AuthContext, includeInactive: boolean): Promise<Row
 }
 
 async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string[]) {
+  requireRole(ctx, "owner");
   if (rest.length === 0) {
     if (request.method === "GET") {
       const query = parseQuery(request, z.object({ all: z.string().optional() }));
@@ -933,11 +1103,11 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
       return ok(teamDto(rows, profiles ?? []));
     }
     if (request.method === "POST") {
-      requireRole(ctx, "owner");
       const input = await parseBody(request, z.object({
         name: z.string().min(2, "Informe o nome do membro."),
         email: z.string().email("Informe um e-mail válido."),
         role: roleSchema,
+        password: passwordSchema,
       }));
       const { data: existing } = await ctx.supabase
         .from("profiles")
@@ -946,30 +1116,59 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
         .maybeSingle();
       if (existing) throw new HttpError(409, "Este e-mail já pertence à equipe.");
       const admin = getSupabaseAdmin();
-      const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(input.email, {
-        data: { full_name: input.name },
+      const { data: created, error } = await admin.auth.admin.createUser({
+        email: input.email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: { full_name: input.name },
       });
-      if (error || !invited.user) throw new HttpError(502, error?.message ?? "Não foi possível convidar o membro.");
+      if (error || !created.user) {
+        throw new HttpError(409, "Este e-mail já possui uma conta ou não pôde ser criado.");
+      }
       const { error: profileError } = await admin
         .from("profiles")
-        .upsert({ id: invited.user.id, full_name: input.name, email: input.email });
+        .upsert({ id: created.user.id, full_name: input.name, email: input.email });
       if (profileError) throw new HttpError(500, profileError.message);
       const { data: member, error: memberError } = await ctx.supabase
         .from("organization_members")
-        .insert({ org_id: ctx.orgId, user_id: invited.user.id, role: input.role })
-        .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+        .insert({
+          org_id: ctx.orgId,
+          user_id: created.user.id,
+          role: toDbRole(input.role),
+          must_change_password: true,
+        })
+        .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
         .single();
       if (memberError) throw new HttpError(409, memberError.message);
-      return ok(teamDto([member], [{ id: invited.user.id, email: input.email }])[0], 201);
+      return ok(teamDto([member], [{ id: created.user.id, email: input.email }])[0], 201);
     }
   }
 
+  if (rest.length === 1 && request.method === "DELETE") {
+    const id = idSchema.parse(rest[0]);
+    const { data: foundMember } = await ctx.supabase
+      .from("organization_members")
+      .select("id, org_id, user_id, role")
+      .eq("org_id", ctx.orgId)
+      .eq("id", id)
+      .maybeSingle();
+    const member = assertFound(foundMember, "Membro não encontrado.");
+    if (member.role === "owner") throw new HttpError(400, "O dono da oficina não pode ser removido.");
+    const { error } = await ctx.supabase
+      .from("organization_members")
+      .delete()
+      .eq("id", id)
+      .eq("org_id", ctx.orgId);
+    if (error) throw new HttpError(500, error.message);
+    return noContent();
+  }
+
   if (rest.length === 1 && request.method === "PATCH") {
-    requireRole(ctx, "owner");
     const id = idSchema.parse(rest[0]);
     const input = await parseBody(request, z.object({
       role: roleSchema.optional(),
       active: z.boolean().optional(),
+      moduleAccess: z.record(z.boolean()).optional(),
     }));
     const { data: foundMember } = await ctx.supabase
       .from("organization_members")
@@ -978,18 +1177,25 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
       .eq("id", id)
       .maybeSingle();
     const member = assertFound(foundMember, "Membro não encontrado.");
+    if (member.role === "owner" && input.moduleAccess !== undefined) {
+      throw new HttpError(400, "O dono da oficina mantém acesso a todos os módulos.");
+    }
     if (member.role === "owner" && (input.role || input.active === false)) {
       throw new HttpError(400, "O dono da oficina mantém o acesso de administrador.");
     }
     const update: Row = {};
-    if (input.role) update.role = input.role;
+    if (input.role) update.role = toDbRole(input.role);
     if (input.active !== undefined) update.active = input.active;
+    if (input.moduleAccess !== undefined) {
+      const effectiveRole = input.role ? fromDbRole(update.role as string) : fromDbRole(member.role);
+      update.module_access = resolveModuleAccess(effectiveRole, input.moduleAccess);
+    }
     const { data: updated } = await ctx.supabase
       .from("organization_members")
       .update(update)
       .eq("id", id)
       .eq("org_id", ctx.orgId)
-      .select("id, org_id, user_id, role, active, profiles(full_name, email)")
+      .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
       .single();
     const { data: profiles } = await ctx.supabase.from("profiles").select("id, email");
     return ok(teamDto([assertFound(updated)], profiles ?? [])[0]);
@@ -1026,43 +1232,502 @@ async function handleOrganization(ctx: AuthContext, request: Request) {
   return ok(toOrganization(assertFound(data)));
 }
 
+async function budgetItemsFor(ctx: AuthContext, ids: string[]): Promise<Row[]> {
+  if (!ids.length) return [];
+  const { data } = await ctx.supabase
+    .from("simple_budget_items")
+    .select("*")
+    .eq("org_id", ctx.orgId)
+    .in("budget_id", ids)
+    .order("position");
+  return data ?? [];
+}
+
+async function handleBudgets(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const { data } = await ctx.supabase
+        .from("simple_budgets")
+        .select("*")
+        .eq("org_id", ctx.orgId)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      const rows = data ?? [];
+      const items = await budgetItemsFor(ctx, rows.map((row) => row.id as string));
+      return ok(rows.map((row) => toBudget(row, items.filter((item) => item.budget_id === row.id))));
+    }
+    if (request.method === "POST") {
+      const input = await parseBody(request, budgetBodySchema);
+      const { data: last } = await ctx.supabase
+        .from("simple_budgets")
+        .select("number")
+        .eq("org_id", ctx.orgId)
+        .order("number", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const number = Number(last?.number ?? 0) + 1;
+      const { data: created, error } = await ctx.supabase
+        .from("simple_budgets")
+        .insert({ org_id: ctx.orgId, number, status: "draft", issued_at: new Date().toISOString(), ...budgetToRow(input) })
+        .select()
+        .single();
+      if (error || !created) throw new HttpError(409, "Não foi possível salvar o orçamento.");
+      await ctx.supabase.from("simple_budget_items").insert(budgetTotalItemRow(input, ctx.orgId, created.id));
+      return ok(toBudget(created, await budgetItemsFor(ctx, [created.id])), 201);
+    }
+  }
+  if (rest.length === 1) {
+    const id = idSchema.parse(rest[0]);
+    if (request.method === "GET") {
+      const { data } = await ctx.supabase
+        .from("simple_budgets")
+        .select("*")
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .maybeSingle();
+      if (!data) return ok(null);
+      return ok(toBudget(data, await budgetItemsFor(ctx, [id])));
+    }
+    if (request.method === "PATCH") {
+      const input = await parseBody(request, budgetBodySchema);
+      const { data, error } = await ctx.supabase
+        .from("simple_budgets")
+        .update(budgetToRow(input))
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+      if (error || !data) throw new HttpError(409, "Não foi possível atualizar o orçamento.");
+      await ctx.supabase.from("simple_budget_items").delete().eq("org_id", ctx.orgId).eq("budget_id", id);
+      await ctx.supabase.from("simple_budget_items").insert(budgetTotalItemRow(input, ctx.orgId, id));
+      return ok(toBudget(data, await budgetItemsFor(ctx, [id])));
+    }
+  }
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function openCashRegisterRow(ctx: AuthContext, input: { openingAmountCents: number; notes: string }) {
+  const { data: existing } = await ctx.supabase
+    .from("cash_registers")
+    .select("*")
+    .eq("org_id", ctx.orgId)
+    .eq("status", "open")
+    .maybeSingle();
+  if (existing) return toCashRegister(existing);
+  const { data, error } = await ctx.supabase
+    .from("cash_registers")
+    .insert({
+      org_id: ctx.orgId,
+      opened_by: ctx.memberId,
+      opening_cents: input.openingAmountCents,
+      notes: input.notes ?? "",
+      status: "open",
+      opened_at: new Date().toISOString(),
+    })
+    .select()
+    .single();
+  if (error || !data) throw new HttpError(409, "Não foi possível abrir o caixa.");
+  return toCashRegister(data);
+}
+
+async function openCashRegisterFor(ctx: AuthContext) {
+  const { data } = await ctx.supabase
+    .from("cash_registers")
+    .select("*")
+    .eq("org_id", ctx.orgId)
+    .eq("status", "open")
+    .maybeSingle();
+  return data ? toCashRegister(data) : null;
+}
+
+async function handleCashRegister(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") return ok(await openCashRegisterFor(ctx));
+    if (request.method === "POST") {
+      const input = await parseBody(request, z.object({
+        openingAmountCents: z.coerce.number().int().nonnegative(),
+        notes: z.string().optional().default(""),
+      }));
+      return ok(await openCashRegisterRow(ctx, input), 201);
+    }
+  }
+  if (rest[0] === "close" && request.method === "POST") {
+    const input = await parseBody(request, z.object({
+      closingAmountCents: z.coerce.number().int().nonnegative(),
+      notes: z.string().optional().default(""),
+    }));
+    const register = await openCashRegisterFor(ctx);
+    if (!register) throw new HttpError(409, "Nenhum caixa aberto.");
+    const { data, error } = await ctx.supabase
+      .from("cash_registers")
+      .update({
+        status: "closed",
+        closing_cents: input.closingAmountCents,
+        closed_at: new Date().toISOString(),
+        notes: input.notes,
+      })
+      .eq("org_id", ctx.orgId)
+      .eq("id", register.id)
+      .select()
+      .single();
+    if (error || !data) throw new HttpError(409, "Não foi possível fechar o caixa.");
+    return ok(toCashRegister(data));
+  }
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function handleCashMovements(ctx: AuthContext, request: Request) {
+  if (request.method === "GET") {
+    const { data } = await ctx.supabase
+      .from("cash_movements")
+      .select("*")
+      .eq("org_id", ctx.orgId)
+      .order("created_at", { ascending: true })
+      .limit(500);
+    return ok((data ?? []).map(toCashMovement));
+  }
+  if (request.method === "POST") {
+    const input = await parseBody(request, z.object({
+      type: z.enum(["receita", "despesa", "sangria", "suprimento", "sale", "expense", "withdrawal", "deposit"]),
+      description: z.string().min(2),
+      amountCents: z.coerce.number().int().positive(),
+      paymentMethod: z.string().nullable().optional(),
+      reference: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+      clientId: z.string().uuid().nullable().optional(),
+      serviceOrderId: z.string().uuid().nullable().optional(),
+      saleId: z.string().uuid().nullable().optional(),
+    }));
+    const register = await openCashRegisterFor(ctx);
+    if (!register) throw new HttpError(409, "Abra o caixa antes de registrar movimentações.");
+    const kind = isCashInflow(input.type as CashMovementType) ? "inflow" : "outflow";
+    const { data, error } = await ctx.supabase
+      .from("cash_movements")
+      .insert(cashMovementToRow(input, ctx.orgId, register.id, kind, true))
+      .select()
+      .single();
+    if (error || !data) throw new HttpError(409, "Não foi possível registrar a movimentação.");
+    return ok(toCashMovement(data), 201);
+  }
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function handleSales(ctx: AuthContext, request: Request) {
+  if (request.method === "GET") {
+    const { data } = await ctx.supabase
+      .from("sales")
+      .select("*")
+      .eq("org_id", ctx.orgId)
+      .order("sold_at", { ascending: false })
+      .limit(500);
+    const rows = data ?? [];
+    if (!rows.length) return ok([]);
+    const { data: items } = await ctx.supabase
+      .from("sale_items")
+      .select("*")
+      .eq("org_id", ctx.orgId)
+      .in("sale_id", rows.map((row) => row.id as string));
+    return ok(rows.map((row) => toSale(row, (items ?? []).filter((item) => item.sale_id === row.id))));
+  }
+  if (request.method === "POST") {
+    const input = await parseBody(request, saleBodySchema);
+    if (input.payments.reduce((sum, payment) => sum + payment.amountCents, 0) !== input.totalCents) {
+      throw new HttpError(400, "A soma das formas de pagamento deve ser igual ao valor da venda.");
+    }
+    const calculatedTotal = input.items.reduce((sum, item) => sum + item.totalCents, 0);
+    if (input.items.length && calculatedTotal !== input.totalCents) {
+      throw new HttpError(400, "O total da venda deve ser igual à soma dos itens.");
+    }
+    const register = await openCashRegisterFor(ctx);
+    if (!register) throw new HttpError(409, "Abra o caixa antes de registrar vendas.");
+
+    const { data: last } = await ctx.supabase
+      .from("sales")
+      .select("number")
+      .eq("org_id", ctx.orgId)
+      .order("number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const number = Number(last?.number ?? 0) + 1;
+    const { data: saleRow, error: saleError } = await ctx.supabase
+      .from("sales")
+      .insert(saleToRow(input, ctx.orgId, number, null, ctx.memberId, true))
+      .select()
+      .single();
+    if (saleError || !saleRow) throw new HttpError(409, "Não foi possível salvar a venda.");
+
+    if (input.items.length) {
+      const { error: itemsError } = await ctx.supabase
+        .from("sale_items")
+        .insert(input.items.map((item) => saleItemToRow(item, ctx.orgId, saleRow.id, true)));
+      if (itemsError) throw new HttpError(409, "Não foi possível salvar os itens da venda.");
+    }
+
+    const { data: movementRow, error: movementError } = await ctx.supabase
+      .from("cash_movements")
+      .insert(cashMovementToRow({
+        type: "receita",
+        description: input.description,
+        amountCents: input.totalCents,
+        paymentMethod: input.paymentMethod,
+        reference: input.reference,
+        notes: input.notes,
+        clientId: input.clientId,
+        serviceOrderId: input.serviceOrderId,
+        saleId: saleRow.id,
+      }, ctx.orgId, register.id, "inflow", true))
+      .select()
+      .single();
+    if (movementError || !movementRow) throw new HttpError(409, "Não foi possível registrar a movimentação da venda.");
+
+    await ctx.supabase
+      .from("sales")
+      .update({ cash_movement_id: movementRow.id })
+      .eq("org_id", ctx.orgId)
+      .eq("id", saleRow.id);
+
+    const { data: finalSale } = await ctx.supabase
+      .from("sales")
+      .select("*")
+      .eq("id", saleRow.id)
+      .maybeSingle();
+    const { data: finalItems } = await ctx.supabase
+      .from("sale_items")
+      .select("*")
+      .eq("sale_id", saleRow.id);
+    return ok({
+      sale: toSale(finalSale ?? saleRow, finalItems ?? []),
+      movement: toCashMovement(movementRow),
+    }, 201);
+  }
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function requirePlatformAdmin() {
+  const supabase = await getSupabaseServer();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) throw new HttpError(401, "Entre na sua conta para continuar.");
+  if (!isPlatformAdminEmail(data.user.email)) {
+    throw new HttpError(403, "Acesso exclusivo dos administradores da plataforma.");
+  }
+  return data.user;
+}
+
+function organizationSlug(name: string): string {
+  const base = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+  return `${base || "oficina"}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/** Rotas da plataforma usam service_role: RLS de organizations é por oficina. */
+async function handleOrganizations(request: Request, rest: string[]) {
+  await requirePlatformAdmin();
+  const admin = getSupabaseAdmin();
+
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const { data, error } = await admin
+        .from("organizations")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw new HttpError(500, "Não foi possível listar as organizações.");
+      return ok((data ?? []).map(toOrganization));
+    }
+    if (request.method === "POST") {
+      const input = await parseBody(request, organizationSchema.extend({
+        plan: z.enum(["starter", "professional", "enterprise"]).default("starter"),
+        planStatus: z.enum(["active", "past_due", "canceled", "trial"]).default("active"),
+        status: z.enum(["active", "suspended", "trial"]).default("active"),
+      }));
+      const { data, error } = await admin
+        .from("organizations")
+        .insert({
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          document: input.document,
+          website: input.website,
+          logo: input.logo,
+          address_cep: input.address.cep,
+          address_street: input.address.street,
+          address_number: input.address.number,
+          address_complement: input.address.complement,
+          address_district: input.address.district,
+          address_city: input.address.city,
+          address_state: input.address.state,
+          address_ibge: input.address.ibge,
+          slug: organizationSlug(input.name),
+          plan: input.plan,
+          plan_status: input.planStatus,
+          status: input.status,
+        })
+        .select()
+        .single();
+      if (error || !data) throw new HttpError(400, error?.message ?? "Não foi possível criar a oficina.");
+      return ok(toOrganization(data), 201);
+    }
+  }
+
+  if (rest.length === 2 && rest[1] === "status" && request.method === "PATCH") {
+    const id = idSchema.parse(rest[0]);
+    const input = await parseBody(request, z.object({
+      status: z.enum(["active", "suspended", "trial"]),
+    }));
+    const { data, error } = await admin
+      .from("organizations")
+      .update({ status: input.status })
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    if (error) throw new HttpError(400, error.message);
+    return ok(toOrganization(assertFound(data, "Organização não encontrada.")));
+  }
+
+  if (rest.length === 2 && rest[1] === "plan" && request.method === "PATCH") {
+    const id = idSchema.parse(rest[0]);
+    const input = await parseBody(request, z.object({
+      plan: z.enum(["starter", "professional", "enterprise"]),
+      planStatus: z.enum(["active", "past_due", "canceled", "trial"]),
+    }));
+    const status = input.planStatus === "trial"
+      ? "trial"
+      : input.planStatus === "canceled"
+        ? "suspended"
+        : "active";
+    const { data, error } = await admin
+      .from("organizations")
+      .update({ plan: input.plan, plan_status: input.planStatus, status })
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    if (error) throw new HttpError(400, error.message);
+    return ok(toOrganization(assertFound(data, "Organização não encontrada.")));
+  }
+
+  if (rest.length === 1 && request.method === "DELETE") {
+    const id = idSchema.parse(rest[0]);
+    const { error } = await admin.from("organizations").delete().eq("id", id);
+    if (error) throw new HttpError(400, error.message);
+    return noContent();
+  }
+
+  throw new HttpError(405, "Método não permitido.");
+}
+
+function requireResourceModule(ctx: AuthContext, resource: string, rest: string[], method: string): void {
+  switch (resource) {
+    case "settings":
+      if (rest[0] === "team" || rest[0] === "organization") return requireModule(ctx, "configuracoes");
+      if (rest[0] === "options" && method !== "GET") return requireModule(ctx, "configuracoes");
+      return;
+    case "clients":
+    case "vehicles":
+    case "suppliers":
+      return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
+    case "catalog":
+      return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
+    case "service-orders":
+    case "budgets":
+      return requireModule(ctx, "atendimento");
+    case "cash-register":
+    case "cash-movements":
+    case "sales":
+      return requireModule(ctx, "caixa");
+    case "appointments":
+      return requireModule(ctx, "operacao");
+    case "finance":
+      return requireModule(ctx, "financeiro");
+    case "reports":
+      return requireModule(ctx, "relatorios");
+    default:
+      return;
+  }
+}
+
 async function dispatch(request: Request, segments: string[]) {
+  const started = performance.now();
   const [resource, ...rest] = segments;
+  const path = `/${segments.join("/")}`;
+  let authMs = 0;
   if (!resource) throw new HttpError(404, "Rota não encontrada.");
 
-  // /me precisa funcionar antes de existir membership: é ele que conclui o onboarding
-  // quando o projeto exige confirmação de e-mail.
-  if (resource === "me") return handleMe(request);
+  try {
+    let response: Response | undefined;
+    // /me precisa funcionar antes de existir membership: é ele que conclui o onboarding
+    // quando o projeto exige confirmação de e-mail.
+    if (resource === "me") {
+      response = await handleMe(request);
+    } else if (resource === "organizations") {
+      response = await handleOrganizations(request, rest);
+    } else {
+      const authStarted = performance.now();
+      const ctx = await requireMember();
+      authMs = Math.round(performance.now() - authStarted);
+      if (ctx.mustChangePassword) throw new HttpError(403, "Altere sua senha para continuar.");
+      requireResourceModule(ctx, resource, rest, request.method);
 
-  const ctx = await requireMember();
-
-  switch (resource) {
-    case "settings": {
-      if (rest[0] === "options") return handleOptions(ctx, request, rest.slice(1));
-      if (rest[0] === "team") return handleTeamRoutes(ctx, request, rest.slice(1));
-      if (rest[0] === "organization") return handleOrganization(ctx, request);
-      break;
+      switch (resource) {
+      case "settings": {
+        if (rest[0] === "options") { response = await handleOptions(ctx, request, rest.slice(1)); break; }
+        if (rest[0] === "team") { response = await handleTeamRoutes(ctx, request, rest.slice(1)); break; }
+        if (rest[0] === "organization") { response = await handleOrganization(ctx, request); break; }
+        break;
+      }
+      case "clients":
+        response = await handleClients(ctx, request, rest);
+        break;
+      case "vehicles":
+        response = await handleVehicles(ctx, request, rest);
+        break;
+      case "service-orders":
+        response = await handleOrders(ctx, request, rest);
+        break;
+      case "catalog":
+        response = await handleCatalog(ctx, request, rest);
+        break;
+      case "budgets":
+        response = await handleBudgets(ctx, request, rest);
+        break;
+      case "cash-register":
+        response = await handleCashRegister(ctx, request, rest);
+        break;
+      case "cash-movements":
+        response = await handleCashMovements(ctx, request);
+        break;
+      case "sales":
+        response = await handleSales(ctx, request);
+        break;
+      case "appointments":
+        response = await handleAppointments(ctx, request);
+        break;
+      case "finance":
+        if (rest[0] === "accounts") { response = await handleAccounts(ctx, request, rest.slice(1)); break; }
+        break;
+      case "reports":
+        if (rest[0] === "summary" && request.method === "GET") { response = await handleSummary(ctx); break; }
+        break;
+      case "suppliers":
+        response = await handleSuppliers(ctx, request, rest);
+        break;
+      default:
+        break;
+      }
     }
-    case "clients":
-      return handleClients(ctx, request, rest);
-    case "vehicles":
-      return handleVehicles(ctx, request, rest);
-    case "service-orders":
-      return handleOrders(ctx, request, rest);
-    case "catalog":
-      return handleCatalog(ctx, request, rest);
-    case "appointments":
-      return handleAppointments(ctx, request);
-    case "finance":
-      if (rest[0] === "accounts") return handleAccounts(ctx, request, rest.slice(1));
-      break;
-    case "reports":
-      if (rest[0] === "summary" && request.method === "GET") return handleSummary(ctx);
-      break;
-    default:
-      break;
+    if (!response!) throw new HttpError(404, "Rota não encontrada.");
+    const totalMs = Math.round(performance.now() - started);
+    console.log(`[api/timing] ${request.method} ${path} ${response.status} total=${totalMs}ms auth=${authMs}ms handler=${totalMs - authMs}ms`);
+    return response;
+  } catch (error) {
+    const totalMs = Math.round(performance.now() - started);
+    const status = error instanceof HttpError ? error.status : 500;
+    console.log(`[api/timing] ${request.method} ${path} ${status} total=${totalMs}ms auth=${authMs}ms error=${error instanceof Error ? error.message : "unknown"}`);
+    throw error;
   }
-  throw new HttpError(404, "Rota não encontrada.");
 }
 
 export async function handleDataApi(request: Request, segments: string[]) {

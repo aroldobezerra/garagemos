@@ -1,26 +1,30 @@
 import { cn } from "@/lib/format";
 
-type Tone = "accent" | "success" | "warning" | "danger" | "muted";
+type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "accent" | "muted";
 
 const tones: Record<Tone, string> = {
-  accent: "bg-accent-surface text-accent",
   success: "bg-success-surface text-success",
   warning: "bg-warning-surface text-warning",
   danger: "bg-danger-surface text-danger",
-  muted: "bg-surface-muted text-muted",
+  info: "bg-info-surface text-info",
+  neutral: "bg-surface-muted text-text-muted",
+  accent: "bg-accent-surface text-accent",
+  muted: "bg-surface-muted text-text-muted",
 };
 
 export function Badge({
-  tone = "muted",
+  tone = "neutral",
   children,
   className,
+  label,
 }: {
   tone?: Tone;
   children: React.ReactNode;
   className?: string;
+  label?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center rounded-pill px-2 py-1 text-xs font-semibold", tones[tone], className)}>
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone], className)} aria-label={label}>
       {children}
     </span>
   );

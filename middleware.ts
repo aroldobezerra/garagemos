@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_USE_API !== "true") return NextResponse.next();
+  // API routes já validam sessão em requireMember/getSupabaseServer; evita round trip duplicado.
+  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -29,5 +31,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"],
 };

@@ -164,7 +164,7 @@ export function OrganizationForm({ org, onSaved }: { org: Organization; onSaved?
         </p>
       ) : null}
 
-      <Button type="submit" loading={isSubmitting} variant="secondary">
+      <Button type="submit" loading={isSubmitting} variant="secondary" className="w-fit">
         Salvar alterações
       </Button>
     </form>

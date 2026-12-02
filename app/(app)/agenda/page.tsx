@@ -61,7 +61,7 @@ export default function AgendaPage() {
                 <p className="text-xs text-muted">{item.plate}</p>
                 {item.notes && <p className="mt-1 text-sm text-text">{item.notes}</p>}
               </div>
-              <Badge tone={item.channel === "none" ? "muted" : "accent"}>{channelLabel[item.channel]}</Badge>
+              <Badge tone={item.channel === "none" ? "muted" : "accent"} label={channelLabel[item.channel]}>{channelLabel[item.channel]}</Badge>
             </li>
           ))}
         </ul>

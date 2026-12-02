@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useData } from "@/components/data-provider";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/layout";
+import { Card, EmptyState, PageHeader, Skeleton, SectionGroup } from "@/components/ui/layout";
 import type { Client } from "@/lib/types";
 
 export default function ClientesPage() {
@@ -38,64 +38,142 @@ export default function ClientesPage() {
         eyebrow="Cadastros"
         title="Clientes"
         description="Encontre a ficha de quem a oficina atende."
-        actions={<Link href="/clientes/novo" className="inline-flex h-input-sm items-center rounded-sm bg-accent px-4 text-xs font-semibold text-on-accent">Novo cliente</Link>}
+        actions={
+          <Link
+            href="/clientes/novo"
+            className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-medium text-on-accent transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-surface bg-accent hover:[background-color:var(--color-accent-hover)] active:[background-color:var(--color-accent-hover)]"
+          >
+            Novo cliente
+          </Link>
+        }
       />
 
-      <form
-        className="mb-4 flex flex-wrap gap-2"
-        onSubmit={(event) => { event.preventDefault(); setSubmitted(query); }}
-      >
-        <label htmlFor="busca-clientes" className="sr-only">Buscar clientes</label>
-        <input
-          id="busca-clientes"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Nome, documento, cidade ou placa"
-          className="h-input-md min-w-0 flex-1 rounded-sm border border-border-input bg-surface px-3 text-sm"
-        />
-        <Button type="submit" variant="secondary">Buscar</Button>
-      </form>
+      <SectionGroup title="Busca" description="Filtre clientes por nome, documento, cidade ou placa.">
+        <form
+          className="flex flex-wrap gap-3 items-end"
+          onSubmit={(event) => { event.preventDefault(); setSubmitted(query); }}
+        >
+          <div className="flex-1 min-w-0">
+            <label className="form-label">Buscar clientes</label>
+            <input
+              id="busca-clientes"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Nome, documento, cidade ou placa"
+              className="input-field filled"
+            />
+          </div>
+          <Button type="submit" variant="primary">
+            Buscar
+          </Button>
+        </form>
+      </SectionGroup>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Clientes cadastrados</caption>
-          <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
-            <tr>
-              <th scope="col" className="px-4 py-3">Nome</th>
-              <th scope="col" className="px-4 py-3">Documento</th>
-              <th scope="col" className="px-4 py-3">Telefone</th>
-              <th scope="col" className="px-4 py-3">Cidade</th>
-              <th scope="col" className="px-4 py-3">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={5} className="px-4 py-4"><Skeleton /><Skeleton className="mt-2" /></td></tr>
-            ) : clients.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-4">
-                <EmptyState title="Nenhum cliente encontrado" description="Tente outro termo ou cadastre um novo cliente." action={{ label: "Cadastrar cliente", href: "/clientes/novo" }} />
-              </td></tr>
-            ) : clients.map((client) => (
-              <tr key={client.id} className="border-t border-border hover:bg-surface-muted">
-                <td className="px-4 py-3 font-semibold text-text">{client.name}</td>
-                <td className="px-4 py-3 text-muted">{client.document}</td>
-                <td className="px-4 py-3 text-muted">{client.phones.find(Boolean) ?? "—"}</td>
-                <td className="px-4 py-3 text-muted">{client.address.city}/{client.address.state}</td>
-                <td className="px-4 py-3">
-                  <Link
-                    href={`/clientes/novo?cliente=${client.id}`}
-                    aria-label={`Editar ${client.name}`}
-                    className="inline-flex h-input-sm items-center rounded-sm border border-border-input px-3 text-xs font-semibold text-accent hover:bg-surface-muted"
-                  >
-                    Editar
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SectionGroup>
+        <div className="w-full min-w-0 overflow-hidden rounded-xl border border-card-border bg-card shadow-card">
+          {loading ? (
+            <div className="p-6 space-y-3" aria-busy="true">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ) : clients.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <EmptyState
+                title="Nenhum cliente encontrado"
+                description="Tente outro termo ou cadastre um novo cliente."
+                action={{ label: "Cadastrar cliente", href: "/clientes/novo" }}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 p-3 md:hidden">
+                {clients.map((client) => (
+                  <article key={client.id} className="grid gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Nome</p>
+                      <p className="font-semibold text-text">{client.name}</p>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Documento</dt>
+                        <dd className="break-words text-text-muted">{client.document}</dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Telefone</dt>
+                        <dd className="text-text-muted">{client.phones.find(Boolean) ?? "—"}</dd>
+                      </div>
+                      <div className="col-span-2 min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Cidade</dt>
+                        <dd className="text-text-muted">{client.address.city}/{client.address.state}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href={`/veiculos/novo?cliente=${client.id}`}
+                        aria-label={`Cadastrar veículo para ${client.name}`}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2 text-xs font-medium text-accent hover:bg-surface-muted hover:text-accent-hover transition-colors duration-200"
+                      >
+                        Novo veículo
+                      </Link>
+                      <Link
+                        href={`/clientes/novo?cliente=${client.id}`}
+                        aria-label={`Editar ${client.name}`}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2 text-xs font-medium text-accent hover:bg-surface-muted hover:text-accent-hover transition-colors duration-200"
+                      >
+                        Editar
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <caption className="sr-only">Clientes cadastrados</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-text-subtle border-b border-border border-t-0 border-l-0 border-r-0">Nome</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-text-subtle border-b border-border border-t-0 border-l-0 border-r-0">Documento</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-text-subtle border-b border-border border-t-0 border-l-0 border-r-0">Telefone</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-text-subtle border-b border-border border-t-0 border-l-0 border-r-0">Cidade</th>
+                      <th scope="col" className="px-6 py-4 text-[10px] font-bold uppercase tracking-wider text-text-subtle border-b border-border border-t-0 border-l-0 border-r-0 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y border-border/50">
+                    {clients.map((client) => (
+                      <tr key={client.id} className="hover:bg-surface-muted transition-colors duration-200">
+                        <td className="px-6 py-4 font-semibold text-text">{client.name}</td>
+                        <td className="px-6 py-4 text-sm text-text-muted">{client.document}</td>
+                        <td className="px-6 py-4 text-sm text-text-muted">{client.phones.find(Boolean) ?? "—"}</td>
+                        <td className="px-6 py-4 text-sm text-text-muted">{client.address.city}/{client.address.state}</td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              href={`/veiculos/novo?cliente=${client.id}`}
+                              aria-label={`Cadastrar veículo para ${client.name}`}
+                              className="flex items-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2 text-xs font-medium text-accent hover:bg-surface-muted hover:text-accent-hover transition-colors duration-200"
+                            >
+                              Novo veículo
+                            </Link>
+                            <Link
+                              href={`/clientes/novo?cliente=${client.id}`}
+                              aria-label={`Editar ${client.name}`}
+                              className="flex items-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2 text-xs font-medium text-accent hover:bg-surface-muted hover:text-accent-hover transition-colors duration-200"
+                            >
+                              Editar
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      </SectionGroup>
     </>
   );
 }

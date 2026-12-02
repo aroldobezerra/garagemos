@@ -130,11 +130,11 @@ export default function PainelOrdemPage() {
             ))}
           </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Badge tone={statusTone}>
+            <Badge tone={statusTone} label={order.status === "open" ? "Aberta" : order.status === "approved" ? "Aprovada" : order.status === "delivered" ? "Entregue" : "Cancelada"}>
               {order.status === "open" ? "Aberta" : order.status === "approved" ? "Aprovada" : order.status === "delivered" ? "Entregue" : "Cancelada"}
             </Badge>
-            {order.tow && <Badge tone="warning">Reboque</Badge>}
-            {order.reservice && <Badge tone="accent">Reserviço</Badge>}
+            {order.tow && <Badge tone="warning" label="Reboque">Reboque</Badge>}
+            {order.reservice && <Badge tone="accent" label="Reserviço">Reserviço</Badge>}
           </div>
         </Card>
 

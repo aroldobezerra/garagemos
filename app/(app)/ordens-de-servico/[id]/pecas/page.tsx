@@ -90,36 +90,55 @@ export default function PecasOrdemPage() {
         <div className="flex items-end"><Button type="submit" loading={isSubmitting} fullWidth>Registrar pedido</Button></div>
       </form>
 
-      <section className="mt-4 overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <section className="mt-4 w-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface shadow-card">
         <h2 className="sr-only">Peças solicitadas</h2>
         {parts.length === 0 ? (
           <EmptyState title="Nenhuma peça pedida" description="Quando a oficina precisar de um item, registre aqui para acompanhar a chegada." />
         ) : (
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Peças solicitadas para {order.number}</caption>
-            <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-3">Peça</th>
-                <th scope="col" className="px-4 py-3">Qtd.</th>
-                <th scope="col" className="px-4 py-3">Fornecedor</th>
-                <th scope="col" className="px-4 py-3">Previsão</th>
-                <th scope="col" className="px-4 py-3">Situação</th>
-                <th scope="col" className="px-4 py-3"><span className="sr-only">Ação</span></th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <div className="grid gap-3 p-3 md:hidden">
               {parts.map((part) => (
-                <tr key={part.id} className="border-t border-border">
-                  <td className="px-4 py-3 font-semibold text-text">{part.description}</td>
-                  <td className="px-4 py-3 text-muted">{part.quantity}</td>
-                  <td className="px-4 py-3 text-muted">{part.supplier || "—"}</td>
-                  <td className="px-4 py-3 text-muted">{formatDate(part.expectedAt)}</td>
-                  <td className="px-4 py-3"><Badge tone={statusTones[part.status]}>{statusLabels[part.status]}</Badge></td>
-                  <td className="px-4 py-3"><Button variant="ghost" size="sm" onClick={() => void advance(part)}>Avançar</Button></td>
-                </tr>
+                <article key={part.id} className="grid gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Peça</p><p className="font-semibold text-text">{part.description}</p></div>
+                    <Badge tone={statusTones[part.status]} label={statusLabels[part.status]}>{statusLabels[part.status]}</Badge>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Qtd. / Fornecedor</dt><dd className="text-text-muted">{part.quantity} · {part.supplier || "—"}</dd></div>
+                    <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Previsão</dt><dd className="text-text-muted">{formatDate(part.expectedAt)}</dd></div>
+                  </dl>
+                  <Button variant="ghost" size="sm" className="w-full" onClick={() => void advance(part)}>Avançar status</Button>
+                </article>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <caption className="sr-only">Peças solicitadas para {order.number}</caption>
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Peça</th>
+                    <th scope="col" className="px-4 py-3">Qtd.</th>
+                    <th scope="col" className="px-4 py-3">Fornecedor</th>
+                    <th scope="col" className="px-4 py-3">Previsão</th>
+                    <th scope="col" className="px-4 py-3">Situação</th>
+                    <th scope="col" className="px-4 py-3"><span className="sr-only">Ação</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parts.map((part) => (
+                    <tr key={part.id} className="border-t border-border">
+                      <td className="px-4 py-3 font-semibold text-text">{part.description}</td>
+                      <td className="px-4 py-3 text-muted">{part.quantity}</td>
+                      <td className="px-4 py-3 text-muted">{part.supplier || "—"}</td>
+                      <td className="px-4 py-3 text-muted">{formatDate(part.expectedAt)}</td>
+                      <td className="px-4 py-3"><Badge tone={statusTones[part.status]} label={statusLabels[part.status]}>{statusLabels[part.status]}</Badge></td>
+                      <td className="px-4 py-3"><Button variant="ghost" size="sm" onClick={() => void advance(part)}>Avançar</Button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
       <p className="mt-2 text-xs text-muted">O status avança na ordem: pedida → recebida → cancelada → pedida.</p>

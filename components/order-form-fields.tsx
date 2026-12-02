@@ -2,6 +2,7 @@
 
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { CheckboxField, InputField, SelectField, TextareaField } from "@/components/ui/field";
+import { Combobox } from "@/components/ui/combobox";
 import type { OrderFormValues } from "@/lib/order-form";
 import type { Client, Member, SettingOption, Vehicle } from "@/lib/types";
 
@@ -16,33 +17,60 @@ interface Props {
 
 /** Campos compartilhados entre abertura e edição de ordem de serviço. */
 export function OrderFormFields({ form, clients, vehicles, team, situations, locations }: Props) {
-  const { errors } = form.formState;
-  const clientId = useWatch({ control: form.control, name: "clientId" });
-  const vehicleId = useWatch({ control: form.control, name: "vehicleId" });
+  const { formState, setValue, watch } = form;
+  const { errors } = formState;
+  const clientId = watch("clientId");
+  const vehicleId = watch("vehicleId");
   const vehiclesForClient = vehicles.filter((vehicle) => vehicle.clientId === clientId);
   const chosenVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId);
   const chosenClient = clients.find((client) => client.id === clientId);
 
+  const clientOptions = clients.map((client) => ({
+    value: client.id,
+    label: client.name,
+  }));
+
+  const vehicleOptions = vehiclesForClient.map((vehicle) => ({
+    value: vehicle.id,
+    label: `${vehicle.plate} · ${vehicle.brand} ${vehicle.model}`,
+  }));
+
+  const handleClientChange = (value: string) => {
+    setValue("clientId", value, { shouldValidate: true });
+    if (value) {
+      const firstVehicle = vehicles.find((v) => v.clientId === value);
+      if (firstVehicle) setValue("vehicleId", firstVehicle.id, { shouldValidate: true });
+    } else {
+      setValue("vehicleId", "", { shouldValidate: true });
+    }
+  };
+
   return (
     <>
       <section className="grid gap-4 rounded-lg border border-border bg-surface p-4 shadow-card sm:grid-cols-2">
-        <SelectField label="Cliente" error={errors.clientId?.message} {...form.register("clientId")}>
-          <option value="">Selecione o cliente</option>
-          {clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-        </SelectField>
+        <Combobox
+          label="Cliente"
+          error={errors.clientId?.message}
+          options={clientOptions}
+          value={clientId}
+          onChange={handleClientChange}
+          onBlur={() => form.trigger("clientId")}
+          placeholder="Busque ou selecione o cliente"
+          required
+        />
 
-        <SelectField
+        <Combobox
           label="Veículo"
           disabled={!clientId}
           hint={!clientId ? "Escolha um cliente para ver os veículos." : undefined}
           error={errors.vehicleId?.message}
-          {...form.register("vehicleId")}
-        >
-          <option value="">Selecione o veículo</option>
-          {vehiclesForClient.map((vehicle) => (
-            <option key={vehicle.id} value={vehicle.id}>{vehicle.plate} · {vehicle.brand} {vehicle.model}</option>
-          ))}
-        </SelectField>
+          options={vehicleOptions}
+          value={vehicleId}
+          onChange={(value) => setValue("vehicleId", value, { shouldValidate: true })}
+          onBlur={() => form.trigger("vehicleId")}
+          placeholder="Busque ou selecione o veículo"
+          required={!!clientId}
+        />
 
         <p className="text-sm text-muted sm:col-span-2" aria-live="polite">
           {chosenClient ? `${chosenClient.name} · ${chosenClient.document}` : "Nenhum cliente escolhido."}

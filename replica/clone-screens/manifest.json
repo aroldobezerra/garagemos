@@ -192,22 +192,6 @@
     "bytes": 40337
   },
   {
-    "name": "25-entrar-garagemos",
-    "route": "/entrar",
-    "label": "desktop",
-    "width": 1440,
-    "file": "25-entrar-garagemos-desktop.png",
-    "bytes": 25666
-  },
-  {
-    "name": "26-dashboard-garagemos",
-    "route": "/dashboard",
-    "label": "desktop",
-    "width": 1440,
-    "file": "26-dashboard-garagemos-desktop.png",
-    "bytes": 77451
-  },
-  {
     "name": "27-admin",
     "route": "/admin",
     "label": "desktop",
@@ -302,5 +286,21 @@
     "width": 1440,
     "file": "38-os-impressao-desktop.png",
     "bytes": 68081
+  },
+  {
+    "name": "25-entrar-garagemos",
+    "route": "/entrar",
+    "label": "desktop",
+    "width": 1440,
+    "file": "25-entrar-garagemos-desktop.png",
+    "bytes": 763079
+  },
+  {
+    "name": "26-dashboard-garagemos",
+    "route": "/dashboard",
+    "label": "desktop",
+    "width": 1440,
+    "file": "26-dashboard-garagemos-desktop.png",
+    "bytes": 108041
   }
 ]

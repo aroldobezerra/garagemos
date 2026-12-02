@@ -1,6 +1,10 @@
 export type Id = string;
 
-export type Role = "owner" | "manager" | "technician";
+export type Role = "owner" | "manager" | "attendant" | "technician" | "platform_admin";
+
+export type OrganizationStatus = "active" | "suspended" | "trial";
+
+export type PlanType = "starter" | "professional" | "enterprise";
 
 export interface Organization {
   id: Id;
@@ -12,6 +16,9 @@ export interface Organization {
   address?: Address;
   /** Data URL no protótipo; no backend, caminho/campo de texto validado no servidor. */
   logo?: string;
+  status: OrganizationStatus;
+  plan: PlanType;
+  planStatus: "active" | "past_due" | "canceled" | "trial";
   createdAt: string;
 }
 
@@ -22,6 +29,12 @@ export interface Member {
   email: string;
   role: Role;
   active: boolean;
+  /** Módulos aos quais o membro tem acesso. Quando ausente, segue a matriz do papel. */
+  moduleAccess?: Record<string, boolean>;
+  /** Administrador da plataforma: papel separado da oficina. */
+  platformAdmin?: boolean;
+  /** Obriga a trocar a senha no próximo acesso. */
+  mustChangePassword?: boolean;
 }
 
 export interface Session {
@@ -60,6 +73,7 @@ export interface Client {
   social: string;
   address: Address;
   notes: string;
+  birthDate?: string;
   createdAt: string;
 }
 
@@ -103,6 +117,29 @@ export interface ServiceOrder {
   status: OrderStatus;
   createdAt: string;
 }
+
+export interface Budget {
+  id: Id;
+  orgId: Id;
+  number: string;
+  clientId: Id;
+  vehicleId: Id;
+  description: string;
+  validUntil: string;
+  totalCents: number;
+  status: "open" | "approved" | "expired" | "cancelled";
+  createdAt: string;
+}
+
+export interface BudgetInput {
+  clientId: Id;
+  vehicleId: Id;
+  description: string;
+  validUntil: string;
+  totalCents: number;
+}
+
+export interface BudgetOutput extends Budget {}
 
 export interface BudgetItem {
   id: Id;
@@ -149,7 +186,215 @@ export interface FinancialAccount {
   status: "open" | "paid" | "overdue";
 }
 
+export type CashRegisterStatus = "closed" | "open";
+
+export interface CashRegister {
+  id: Id;
+  orgId: Id;
+  status: CashRegisterStatus;
+  openingAmountCents: number;
+  closingAmountCents: number | null;
+  openedAt: string;
+  closedAt: string | null;
+  notes: string;
+  createdAt: string;
+}
+
+export interface CashRegisterInput
+  extends Omit<CashRegister, "id" | "orgId" | "createdAt"> {}
+
+export type CashMovementType = "opening" | "sale" | "expense" | "withdrawal" | "deposit" | "closing" | "receita" | "despesa" | "sangria" | "suprimento";
+
+export interface CashMovement {
+  id: Id;
+  orgId: Id;
+  registerId: Id;
+  type: CashMovementType;
+  description: string;
+  amountCents: number;
+  paymentMethod: string | null;
+  reference: string | null;
+  notes: string | null;
+  clientId?: Id | null;
+  serviceOrderId?: Id | null;
+  saleId?: Id | null;
+  createdAt: string;
+}
+
+export interface CashMovementInput
+  extends Omit<CashMovement, "id" | "orgId" | "registerId" | "createdAt"> {}
+
+export type SaleItemKind = "product" | "service" | "manual";
+
+export interface SalePayment {
+  method: string;
+  amountCents: number;
+}
+
+export interface SaleItem {
+  id: Id;
+  orgId: Id;
+  saleId: Id;
+  kind: SaleItemKind;
+  catalogId: Id | null;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+  createdAt: string;
+}
+
+export interface SaleItemInput {
+  kind: SaleItemKind;
+  catalogId?: Id | null;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+}
+
+export interface Sale {
+  id: Id;
+  orgId: Id;
+  number: string;
+  clientId: Id;
+  serviceOrderId: Id | null;
+  cashMovementId: Id | null;
+  operatorId: Id | null;
+  payments: SalePayment[];
+  totalCents: number;
+  status: "completed" | "cancelled";
+  soldAt: string;
+  createdAt: string;
+  items: SaleItem[];
+}
+
+export interface SaleInput {
+  clientId: Id;
+  serviceOrderId?: Id | null;
+  description: string;
+  totalCents: number;
+  payments: SalePayment[];
+  items: SaleItemInput[];
+  paymentMethod: string;
+  reference?: string | null;
+  notes?: string | null;
+}
+
+export interface SaleResult {
+  sale: Sale;
+  movement: CashMovement;
+}
+
 export type PartStatus = "requested" | "received" | "cancelled";
+
+export interface Supplier {
+  id: Id;
+  orgId: Id;
+  name: string;
+  tradeName?: string;
+  document: string;
+  email?: string;
+  phone?: string;
+  address?: Address;
+  contactPerson?: string;
+  notes?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface SupplierInput extends Omit<Supplier, "id" | "orgId" | "createdAt"> {}
+
+export type PurchaseOrderStatus = "open" | "received" | "cancelled";
+
+export interface PurchaseOrder {
+  id: Id;
+  orgId: Id;
+  supplierId: Id;
+  number: string;
+  status: PurchaseOrderStatus;
+  description?: string;
+  totalCents: number;
+  expectedAt?: string;
+  receivedAt?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface PurchaseOrderInput
+  extends Omit<PurchaseOrder, "id" | "orgId" | "number" | "status" | "totalCents" | "createdAt"> {}
+
+export interface PurchaseOrderItem {
+  id: Id;
+  orgId: Id;
+  purchaseOrderId: Id;
+  catalogItemId?: Id;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+  receivedQuantity: number;
+  createdAt: string;
+}
+
+export interface PurchaseOrderItemInput
+  extends Omit<PurchaseOrderItem, "id" | "orgId" | "purchaseOrderId" | "createdAt"> {}
+
+export type StockMovementType = "entry" | "exit" | "adjustment";
+
+export interface StockMovement {
+  id: Id;
+  orgId: Id;
+  catalogItemId: Id;
+  type: StockMovementType;
+  quantity: number;
+  unitCostCents?: number;
+  totalCents?: number;
+  reason?: string;
+  referenceId?: Id; // purchaseOrderId or serviceOrderId
+  referenceType?: "purchase_order" | "service_order" | "manual";
+  createdAt: string;
+}
+
+export interface StockMovementInput
+  extends Omit<StockMovement, "id" | "orgId" | "createdAt"> {}
+
+export type NFeImportStatus = "pending" | "processed" | "error";
+
+export interface NFePurchaseImport {
+  id: Id;
+  orgId: Id;
+  fileName: string;
+  accessKey: string;
+  status: NFeImportStatus;
+  supplierCnpj?: string;
+  supplierName?: string;
+  totalCents: number;
+  itemsCount: number;
+  importedAt: string;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface NFePurchaseImportInput
+  extends Omit<NFePurchaseImport, "id" | "orgId" | "createdAt"> {}
+
+export interface NFePurchaseItemImport {
+  id: Id;
+  orgId: Id;
+  importId: Id;
+  code: string;
+  description: string;
+  quantity: number;
+  unitPriceCents: number;
+  totalCents: number;
+  ncm?: string;
+  cfop?: string;
+  createdAt: string;
+}
+
+export interface NFePurchaseItemImportInput
+  extends Omit<NFePurchaseItemImport, "id" | "orgId" | "importId" | "createdAt"> {}
 
 export interface PartRequest {
   id: Id;
@@ -219,6 +464,7 @@ export interface CatalogItem {
   orgId: Id;
   kind: CatalogKind;
   code: string;
+  barcode?: string;
   name: string;
   description: string;
   /** Preço de venda (serviços e produtos). */
@@ -272,6 +518,50 @@ export interface PaymentInput {
   method: string;
 }
 
+export type NPSScore = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+
+export interface NPS {
+  id: Id;
+  orgId: Id;
+  clientId: Id;
+  score: NPSScore;
+  comment?: string;
+  createdAt: string;
+}
+
+export interface NPSInput {
+  clientId: Id;
+  score: NPSScore;
+  comment?: string;
+}
+
+export type NFeStatus = "autorizada" | "cancelada" | "rejeitada" | "pendente";
+
+export type NFeType = "nfe" | "nfse" | "nfce";
+
+export interface NFe {
+  id: Id;
+  orgId: Id;
+  orderId: Id | null;
+  type: NFeType;
+  status: NFeStatus;
+  number: string;
+  series: string;
+  accessKey: string;
+  emissionDate: string;
+  totalCents: number;
+  xmlContent: string | null;
+  createdAt: string;
+}
+
+export interface NFeInput {
+  orderId: Id | null;
+  type: NFeType;
+  description: string;
+  totalCents: number;
+}
+
+
 export interface Summary {
   openOrders: number;
   awaitingParts: number;
@@ -283,6 +573,7 @@ export interface Summary {
 
 export interface OnboardingInput {
   name: string;
+  ownerName: string;
   email: string;
   phone: string;
   document: string;
@@ -303,12 +594,21 @@ export interface OrganizationInput {
   website: string;
   address: Address;
   logo: string;
+  plan?: PlanType;
+  planStatus?: "active" | "past_due" | "canceled" | "trial";
 }
 
 export interface MemberInput {
   name: string;
   email: string;
   role: Role;
+  password: string;
+}
+
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 }
 
 export interface ClientInput extends Omit<Client, "id" | "orgId" | "createdAt"> {}
@@ -323,15 +623,23 @@ export interface DataStore {
   getSession(): Promise<Session | null>;
   onboarding(input: OnboardingInput): Promise<Session>;
   login(input: LoginInput): Promise<Session>;
+  changePassword(input: PasswordChangeInput): Promise<Session>;
   logout(): Promise<void>;
 
   listOptions(domain: OptionDomain): Promise<SettingOption[]>;
   listTeam(): Promise<Member[]>;
   listTeamAll(): Promise<Member[]>;
   updateOrganization(input: OrganizationInput): Promise<Organization>;
+  listOrganizations(): Promise<Organization[]>;
+  createOrganization(input: OrganizationInput): Promise<Organization>;
+  updateOrganizationStatus(id: Id, status: OrganizationStatus): Promise<Organization>;
+  setOrganizationPlan(id: Id, plan: PlanType, planStatus: "active" | "past_due" | "canceled" | "trial"): Promise<Organization>;
+  deleteOrganization(id: Id): Promise<void>;
   addMember(input: MemberInput): Promise<Member>;
   setMemberRole(id: Id, role: Role): Promise<Member>;
   setMemberActive(id: Id, active: boolean): Promise<Member>;
+  removeMember(id: Id): Promise<void>;
+  setMemberModuleAccess(id: Id, access: Record<string, boolean>): Promise<Member>;
 
   listClients(query?: string): Promise<Client[]>;
   getClient(id: Id): Promise<Client | null>;
@@ -375,12 +683,57 @@ export interface DataStore {
 
   listCatalog(kind: CatalogKind): Promise<CatalogItem[]>;
   createCatalogItem(input: CatalogInput): Promise<CatalogItem>;
+  updateCatalogItem(id: Id, input: CatalogInput): Promise<CatalogItem>;
   setCatalogActive(id: Id, active: boolean): Promise<CatalogItem>;
+  deleteCatalogItem(kind: CatalogKind, id: Id): Promise<void>;
+
+  listSuppliers(): Promise<Supplier[]>;
+  createSupplier(input: SupplierInput): Promise<Supplier>;
+  updateSupplier(id: Id, input: SupplierInput): Promise<Supplier>;
+  setSupplierActive(id: Id, active: boolean): Promise<Supplier>;
+
+  listPurchaseOrders(): Promise<PurchaseOrder[]>;
+  createPurchaseOrder(input: PurchaseOrderInput): Promise<PurchaseOrder>;
+  updatePurchaseOrderStatus(id: Id, status: PurchaseOrderStatus): Promise<PurchaseOrder>;
+
+  listPurchaseOrderItems(purchaseOrderId: Id): Promise<PurchaseOrderItem[]>;
+  addPurchaseOrderItem(purchaseOrderId: Id, input: PurchaseOrderItemInput): Promise<PurchaseOrderItem>;
+  receivePurchaseOrderItem(itemId: Id, receivedQuantity: number): Promise<PurchaseOrderItem>;
+
+  listStockMovements(catalogItemId?: Id): Promise<StockMovement[]>;
+  stockAdjustment(input: StockMovementInput): Promise<StockMovement>;
+
+  listNFePurchaseImports(): Promise<NFePurchaseImport[]>;
+  importNFePurchase(input: { fileName: string; xmlContent: string }): Promise<NFePurchaseImport>;
+
+  listBudgets(): Promise<Budget[]>;
+  getBudget(id: Id): Promise<Budget | null>;
+  createBudget(input: BudgetInput): Promise<Budget>;
+  updateBudget(id: Id, input: BudgetInput): Promise<Budget>;
+  listNFePurchaseImportItems(importId: Id): Promise<NFePurchaseItemImport[]>;
+  confirmNFePurchaseImport(importId: Id): Promise<NFePurchaseImport>;
 
   listAppointments(): Promise<Appointment[]>;
   listAccounts(): Promise<FinancialAccount[]>;
   createAccount(input: Omit<FinancialAccount, "id" | "orgId">): Promise<FinancialAccount>;
   setAccountStatus(id: Id, status: FinancialAccount["status"]): Promise<FinancialAccount>;
+
+  getCashRegister(): Promise<CashRegister | null>;
+  openCashRegister(input: { openingAmountCents: number; notes: string }): Promise<CashRegister>;
+  closeCashRegister(input: { closingAmountCents: number; notes: string }): Promise<CashRegister>;
+  listCashMovements(): Promise<CashMovement[]>;
+  addCashMovement(input: CashMovementInput): Promise<CashMovement>;
+
+  listSales(): Promise<Sale[]>;
+  createSale(input: SaleInput): Promise<SaleResult>;
+
+  listNFe(): Promise<NFe[]>;
+  createNFe(input: NFeInput): Promise<NFe>;
+  cancelNFe(id: Id): Promise<NFe>;
+
+  listNPS(): Promise<NPS[]>;
+  saveNPS(input: NPSInput): Promise<NPS>;
+
   createOption(domain: OptionDomain, name: string): Promise<SettingOption>;
   setOptionActive(id: Id, active: boolean): Promise<SettingOption>;
   getSummary(): Promise<Summary>;

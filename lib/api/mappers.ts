@@ -1,7 +1,10 @@
 import type {
   Appointment,
   Approval,
+  Budget,
   BudgetItem,
+  CashMovement,
+  CashRegister,
   CatalogItem,
   ChecklistAnswer,
   ChecklistResult,
@@ -12,14 +15,20 @@ import type {
   OrderAnalysis,
   OrderSend,
   Organization,
+  OrganizationStatus,
   PartRequest,
   Payment,
-  Role,
+  PlanType,
+  Sale,
+  SaleItem,
+  SalePayment,
   SendChannel,
   ServiceOrder,
   SettingOption,
+  Supplier,
   Vehicle,
 } from "@/lib/types";
+import { fromDbRole } from "@/lib/roles";
 
 type Row = Record<string, any>;
 
@@ -80,19 +89,23 @@ export function toOrganization(row: Row): Organization {
     website: str(row.website),
     address: Object.values(address).some(Boolean) ? address : undefined,
     logo: str(row.logo),
+    status: str(row.status || "active") as OrganizationStatus,
+    plan: str(row.plan || "starter") as PlanType,
+    planStatus: str(row.plan_status || "active") as "active" | "past_due" | "canceled" | "trial",
     createdAt: str(row.created_at),
   };
 }
 
 export function toMember(row: Row, profile?: Row | null): Member {
-  const role: Role = row.role === "employee" ? "technician" : (row.role as Role);
   return {
     id: str(row.id),
     orgId: str(row.org_id),
     name: str(profile?.full_name),
     email: str(profile?.email ?? row.email),
-    role,
+    role: fromDbRole(str(row.role)),
     active: bool(row.active),
+    moduleAccess: (row.module_access as Record<string, boolean> | null) ?? undefined,
+    mustChangePassword: bool(row.must_change_password),
   };
 }
 
@@ -269,6 +282,50 @@ export function serviceOrderToRow(
   return row;
 }
 
+export function toBudget(row: Row, items: Row[] = []): Budget {
+  const dbStatus = str(row.status);
+  const status: Budget["status"] =
+    dbStatus === "approved" || dbStatus === "expired" || dbStatus === "cancelled"
+      ? dbStatus
+      : "open";
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    number: `ORC-${String(num(row.number)).padStart(4, "0")}`,
+    clientId: str(row.client_id),
+    vehicleId: str(row.vehicle_id),
+    description: str(row.notes),
+    validUntil: str(row.valid_until),
+    totalCents: items.reduce((sum, item) => sum + num(item.total_cents), 0),
+    status,
+    createdAt: str(row.created_at),
+  };
+}
+
+export function budgetToRow(input: Record<string, any>): Row {
+  const validUntil = str(input.validUntil);
+  return {
+    client_id: str(input.clientId) || null,
+    vehicle_id: str(input.vehicleId) || null,
+    notes: str(input.description),
+    valid_until: /^\d{4}-\d{2}-\d{2}$/.test(validUntil) ? `${validUntil}T23:59:59` : validUntil,
+  };
+}
+
+export function budgetTotalItemRow(input: Record<string, any>, orgId: string, budgetId: string) {
+  const totalCents = Math.max(0, Math.round(num(input.totalCents)));
+  return {
+    org_id: orgId,
+    budget_id: budgetId,
+    description: "Valor do orçamento",
+    quantity: 1,
+    unit_cents: totalCents,
+    total_cents: totalCents,
+    currency: "BRL",
+    position: 0,
+  };
+}
+
 export function toBudgetItem(row: Row, members: Row[], sectors: Row[]): BudgetItem {
   return {
     id: str(row.id),
@@ -368,6 +425,7 @@ export function toCatalogItem(row: Row, kind: "service" | "product"): CatalogIte
     orgId: str(row.org_id),
     kind,
     code: str(row.code),
+    barcode: str(row.barcode) || undefined,
     name: str(row.name),
     description: str(row.description),
     priceCents: num(kind === "service" ? row.price_cents : row.sale_cents),
@@ -392,6 +450,7 @@ export function catalogToRow(input: Record<string, any>, kind: "service" | "prod
   row[kind === "service" ? "price_cents" : "sale_cents"] = num(input.priceCents);
   if (kind === "product") {
     row.cost_cents = num(input.costCents);
+    row.barcode = str(input.barcode) || null;
     row.stock_qty = num(input.stockQty);
     row.min_stock_qty = num(input.minStockQty);
   }
@@ -506,4 +565,180 @@ export function toAnalysis(
     responsible: members.find((member) => member.id === order.responsible_id)?.full_name ?? "",
     situation: findName(order.situation_id),
   };
+}
+
+export function toCashRegister(row: Row): CashRegister {
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    status: row.status === "closed" ? "closed" : "open",
+    openingAmountCents: num(row.opening_cents),
+    closingAmountCents: row.closing_cents === null || row.closing_cents === undefined ? null : num(row.closing_cents),
+    openedAt: str(row.opened_at ?? row.created_at),
+    closedAt: row.closed_at ? str(row.closed_at) : null,
+    notes: str(row.notes),
+    createdAt: str(row.created_at),
+  };
+}
+
+export function toCashMovement(row: Row): CashMovement {
+  const type = str(row.movement_type) as CashMovement["type"];
+  const fallback = row.kind === "inflow" ? "receita" : "despesa";
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    registerId: str(row.register_id),
+    type: type || fallback,
+    description: str(row.description),
+    amountCents: num(row.amount_cents),
+    paymentMethod: row.payment_method ? str(row.payment_method) : null,
+    reference: row.reference ? str(row.reference) : null,
+    notes: row.notes ? str(row.notes) : null,
+    clientId: row.client_id ? str(row.client_id) : null,
+    serviceOrderId: row.service_order_id ? str(row.service_order_id) : null,
+    saleId: row.sale_id ? str(row.sale_id) : null,
+    createdAt: str(row.created_at),
+  };
+}
+
+export function cashMovementToRow(input: Record<string, any>, orgId: string, registerId: string, kind: "inflow" | "outflow", includeOrg: boolean) {
+  const row: Row = {
+    register_id: registerId,
+    movement_type: str(input.type),
+    kind,
+    amount_cents: num(input.amountCents),
+    description: str(input.description),
+    payment_method: input.paymentMethod ? str(input.paymentMethod) : null,
+    reference: input.reference ? str(input.reference) : null,
+    notes: input.notes ? str(input.notes) : null,
+    client_id: input.clientId || null,
+    service_order_id: input.serviceOrderId || null,
+    sale_id: input.saleId || null,
+  };
+  if (includeOrg) row.org_id = orgId;
+  return row;
+}
+
+export function toSaleItem(row: Row): SaleItem {
+  const kind = str(row.item_kind);
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    saleId: str(row.sale_id),
+    kind: kind === "service" || kind === "manual" ? kind : "product",
+    catalogId: row.catalog_id || row.product_id ? str(row.catalog_id ?? row.product_id) : null,
+    description: str(row.description),
+    quantity: num(row.quantity),
+    unitPriceCents: num(row.unit_cents),
+    totalCents: num(row.total_cents),
+    createdAt: str(row.created_at),
+  };
+}
+
+export function toSale(row: Row, items: Row[] = []): Sale {
+  const paymentsValue = row.payments;
+  const payments: SalePayment[] = Array.isArray(paymentsValue)
+    ? paymentsValue.map((payment) => ({
+        method: str(payment?.method),
+        amountCents: num(payment?.amountCents ?? payment?.amount_cents),
+      }))
+    : [];
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    number: `V-${String(num(row.number)).padStart(6, "0")}`,
+    clientId: str(row.client_id),
+    serviceOrderId: row.service_order_id ? str(row.service_order_id) : null,
+    cashMovementId: row.cash_movement_id ? str(row.cash_movement_id) : null,
+    operatorId: row.employee_id ? str(row.employee_id) : null,
+    payments,
+    totalCents: num(row.total_cents),
+    status: row.status === "cancelled" ? "cancelled" : "completed",
+    soldAt: str(row.sold_at ?? row.created_at),
+    createdAt: str(row.created_at),
+    items: items.map(toSaleItem),
+  };
+}
+
+export function saleToRow(input: Record<string, any>, orgId: string, number: number, movementId: string | null, memberId: string | null, includeOrg: boolean) {
+  const row: Row = {
+    number,
+    client_id: input.clientId || null,
+    service_order_id: input.serviceOrderId || null,
+    employee_id: memberId,
+    cash_movement_id: movementId,
+    payments: input.payments ?? [],
+    total_cents: num(input.totalCents),
+    status: "completed",
+    sold_at: new Date().toISOString(),
+  };
+  if (includeOrg) row.org_id = orgId;
+  return row;
+}
+
+export function saleItemToRow(input: Record<string, any>, orgId: string, saleId: string, includeOrg: boolean) {
+  const kind = input.kind === "service" || input.kind === "manual" ? input.kind : "product";
+  const row: Row = {
+    sale_id: saleId,
+    item_kind: kind,
+    catalog_id: kind === "manual" ? null : input.catalogId || null,
+    product_id: kind === "product" ? input.catalogId || null : null,
+    service_id: kind === "service" ? input.catalogId || null : null,
+    description: str(input.description),
+    quantity: num(input.quantity),
+    unit_cents: num(input.unitPriceCents),
+    total_cents: num(input.totalCents),
+  };
+  if (includeOrg) row.org_id = orgId;
+  return row;
+}
+
+export function toSupplier(row: Row): Supplier {
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    name: str(row.name),
+    tradeName: str(row.trade_name),
+    document: str(row.document),
+    email: str(row.email),
+    phone: str(row.phone),
+    address: {
+      cep: str(row.address_cep),
+      street: str(row.address_street),
+      number: str(row.address_number),
+      complement: str(row.address_complement),
+      district: str(row.address_district),
+      city: str(row.address_city),
+      state: str(row.address_state),
+      ibge: str(row.address_ibge),
+    },
+    contactPerson: str(row.contact_person),
+    notes: str(row.notes),
+    active: bool(row.active),
+    createdAt: str(row.created_at),
+  };
+}
+
+export function supplierToRow(input: Record<string, any>, orgId: string, includeOrg: boolean) {
+  const address = (input.address ?? {}) as Record<string, any>;
+  const row: Row = {
+    name: str(input.name),
+    trade_name: str(input.tradeName) || null,
+    document: str(input.document) || null,
+    email: str(input.email) || null,
+    phone: str(input.phone) || null,
+    address_cep: str(address.cep) || null,
+    address_street: str(address.street) || null,
+    address_number: str(address.number) || null,
+    address_complement: str(address.complement) || null,
+    address_district: str(address.district) || null,
+    address_city: str(address.city) || null,
+    address_state: str(address.state) || null,
+    address_ibge: str(address.ibge) || null,
+    contact_person: str(input.contactPerson) || null,
+    notes: str(input.notes) || null,
+    active: input.active === undefined ? true : bool(input.active),
+  };
+  if (includeOrg) row.org_id = orgId;
+  return row;
 }

@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { Building2, Shield, Users, Wrench } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { ChevronDown, Eye, EyeOff, Shield, ToggleLeft, ToggleRight, UserPlus, Users, Wrench } from "lucide-react";
 import { z } from "zod";
 import { useData } from "@/components/data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -12,39 +12,50 @@ import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/ui/field";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Card, PageHeader, Skeleton } from "@/components/ui/layout";
-import { initials } from "@/lib/format";
-import type { Member, Role, Summary } from "@/lib/types";
+import { cn, initials } from "@/lib/format";
+import { ACCESS_MODULES, resolveModuleAccess, roleAllowsModule, type ModuleId } from "@/lib/modules";
+import { generateInitialPassword, passwordSchema } from "@/lib/password";
+import type { Member, Role } from "@/lib/types";
 
 const memberSchema = z.object({
   name: z.string().min(2, "Informe o nome do membro."),
   email: z.string().email("Informe um e-mail válido."),
-  role: z.enum(["manager", "technician"]),
+  role: z.enum(["manager", "attendant", "technician"]),
+  password: passwordSchema,
 });
 
 type MemberValues = z.infer<typeof memberSchema>;
-const defaults: MemberValues = { name: "", email: "", role: "manager" };
+const defaults: MemberValues = { name: "", email: "", role: "manager", password: "" };
 
 export default function AdminPage() {
   const { store, session, revision, refresh } = useData();
   const [team, setTeam] = useState<Member[]>([]);
-  const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [expandedAccess, setExpandedAccess] = useState<string | null>(null);
+  const [moduleDrafts, setModuleDrafts] = useState<Record<string, Record<string, boolean>>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [copied, setCopied] = useState(false);
   const form = useForm<MemberValues>({
     resolver: zodResolver(memberSchema),
     defaultValues: defaults,
     mode: "onSubmit",
   });
   const { errors, isSubmitting } = form.formState;
+  const password = useWatch({ control: form.control, name: "password" });
+  useEffect(() => { setCopied(false); }, [password]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([store.listTeamAll(), store.getSummary()])
-      .then(([members, totals]) => {
+    store.listTeamAll()
+      .then((members) => {
         if (!active) return;
         setTeam(members);
-        setSummary(totals);
+        setModuleDrafts(Object.fromEntries(members.map((member) => [
+          member.id,
+          resolveModuleAccess(member.role, member.moduleAccess),
+        ])));
         setLoading(false);
       })
       .catch(() => {
@@ -82,15 +93,18 @@ export default function AdminPage() {
     );
   }
 
+  const accessFor = (member: Member) =>
+    moduleDrafts[member.id] ?? resolveModuleAccess(member.role, member.moduleAccess);
+
   async function addMember(values: MemberValues) {
     setMessage("");
     try {
       await store.addMember(values);
       form.reset(defaults);
       refresh();
-      setMessage("Convite registrado. O membro entra com o e-mail convidado.");
+      setMessage("Membro criado. Entregue a senha inicial ao membro; ele precisará trocá-la no primeiro acesso.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Não foi possível convidar o membro.");
+      setMessage(error instanceof Error ? error.message : "Não foi possível criar o membro.");
     }
   }
 
@@ -114,18 +128,63 @@ export default function AdminPage() {
     }
   }
 
+  async function resendInvite(member: Member) {
+    setMessage("");
+    try {
+      await store.setMemberActive(member.id, true);
+      refresh();
+      setMessage(`Convite reenviado para ${member.name}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível reenviar o convite.");
+    }
+  }
+
+  async function cancelInvite(member: Member) {
+    setMessage("");
+    try {
+      await store.removeMember(member.id);
+      refresh();
+      setMessage(`Convite de ${member.name} cancelado.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível cancelar o convite.");
+    }
+  }
+
+  function toggleModule(member: Member, moduleId: ModuleId) {
+    if (!roleAllowsModule(member.role, moduleId)) return;
+    setModuleDrafts((previous) => ({
+      ...previous,
+      [member.id]: { ...accessFor(member), [moduleId]: !accessFor(member)[moduleId] },
+    }));
+  }
+
+  async function saveAccess(member: Member) {
+    setMessage("");
+    try {
+      await store.setMemberModuleAccess(member.id, accessFor(member));
+      refresh();
+      setMessage(`Módulos de ${member.name} atualizados.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível salvar os módulos.");
+    }
+  }
+
+  const activeCount = team.filter((member) => member.active).length;
+  const pendingMembers = team.filter((member) => !member.active);
+  const mechanics = team.filter((member) => member.role === "technician").length;
+  const managers = team.filter((member) => member.role === "manager").length;
   const metrics = [
-    { label: "Oficina", value: session.org.name, icon: Building2, tone: "accent" },
-    { label: "Pessoas na equipe", value: String(team.length), icon: Users, tone: "success" },
-    { label: "Ordens abertas", value: String(summary?.openOrders ?? 0), icon: Wrench, tone: "warning" },
+    { label: "Mecânicos / gerentes", value: `${mechanics}/${managers}`, icon: Wrench, tone: "accent" },
+    { label: "Perfis ativos", value: `${activeCount}/${team.length}`, icon: Users, tone: "success" },
+    { label: "Convites pendentes", value: String(pendingMembers.length), icon: UserPlus, tone: "warning" },
   ] as const;
 
   return (
     <>
       <PageHeader
         eyebrow="Administração"
-        title="Painel da oficina"
-        description="Equipe, perfis de acesso e dados da oficina em um só lugar."
+        title="Equipe e acessos"
+        description="Convites, perfis e os módulos que cada pessoa pode ver."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -146,7 +205,7 @@ export default function AdminPage() {
         </p>
       ) : null}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
         <Card className="grid gap-4">
           <div className="grid gap-1">
             <h2 className="text-sm font-semibold text-text">Equipe e permissões</h2>
@@ -156,62 +215,206 @@ export default function AdminPage() {
             <div aria-busy="true"><Skeleton /><Skeleton className="mt-2" /></div>
           ) : (
             <ul className="grid gap-2">
-              {team.map((member) => (
-                <li key={member.id} className="grid gap-2 rounded-sm border border-border p-3 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span aria-hidden="true" className="flex h-input-sm w-input-sm items-center justify-center rounded-pill bg-accent-surface text-xs font-semibold text-accent">
-                      {initials(member.name)}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm text-text">{member.name}</span>
-                      <span className="block truncate text-xs text-muted">{member.email}</span>
-                    </span>
-                  </div>
-                  <SelectField
-                    label="Perfil"
-                    value={member.role}
-                    onChange={(event) => void changeRole(member, event.target.value as Role)}
-                  >
-                    <option value="owner">Dono</option>
-                    <option value="manager">Gestor</option>
-                    <option value="technician">Mecânico</option>
-                  </SelectField>
-                  <div className="flex items-center gap-2">
-                    <Badge tone={member.active ? "success" : "muted"}>{member.active ? "Ativo" : "Inativo"}</Badge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={member.role === "owner"}
-                      onClick={() => void toggleActive(member)}
+              {team.map((member) => {
+                const isOwner = member.role === "owner";
+                const expanded = expandedAccess === member.id;
+                const access = accessFor(member);
+                const allowedCount = ACCESS_MODULES.filter(
+                  (module) => roleAllowsModule(member.role, module.id) && access[module.id] !== false,
+                ).length;
+                return (
+                  <li key={member.id} className="grid gap-2 rounded-sm border border-border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center min-w-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span aria-hidden="true" className="flex h-input-sm w-input-sm shrink-0 items-center justify-center rounded-pill bg-accent-surface text-xs font-semibold text-accent">
+                        {initials(member.name)}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-text">{member.name}</span>
+                        <span className="block truncate text-xs text-muted">{member.email}</span>
+                      </span>
+                    </div>
+                    <SelectField
+                      label="Perfil"
+                      labelHidden
+                      fieldClassName="w-full sm:w-48"
+                      value={member.role}
+                      onChange={(event) => void changeRole(member, event.target.value as Role)}
                     >
-                      {member.active ? "Desativar" : "Ativar"}
-                    </Button>
-                  </div>
-                </li>
-              ))}
+                      <option value="owner">Dono</option>
+                      <option value="manager">Gerente</option>
+                      <option value="attendant">Atendente</option>
+                      <option value="technician">Mecânico</option>
+                    </SelectField>
+                    <div className="flex items-center gap-2">
+                      <Badge tone={member.active ? "success" : "muted"} label={member.active ? "Ativo" : "Inativo"}>{member.active ? "Ativo" : "Inativo"}</Badge>
+                      <span title={isOwner ? "O dono da oficina não pode ser desativado." : undefined} className="inline-flex">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={isOwner}
+                          onClick={() => void toggleActive(member)}
+                        >
+                          {member.active ? "Desativar" : "Ativar"}
+                        </Button>
+                      </span>
+                      {isOwner && <span className="sr-only">O dono da oficina não pode ser desativado.</span>}
+                    </div>
+                    <div className="sm:col-span-3 border-t border-border/60 pt-2">
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between rounded-sm px-1 py-1 text-xs font-medium text-muted hover:text-text"
+                        aria-expanded={expanded}
+                        onClick={() => setExpandedAccess(expanded ? null : member.id)}
+                      >
+                        <span>
+                          {isOwner
+                            ? "Acesso total a todos os módulos"
+                            : `Módulos liberados · ${allowedCount}/${ACCESS_MODULES.length}`}
+                        </span>
+                        {isOwner ? null : (
+                          <ChevronDown aria-hidden="true" className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} />
+                        )}
+                      </button>
+                      {expanded && !isOwner ? (
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                          {ACCESS_MODULES.map((module) => {
+                            const allowed = roleAllowsModule(member.role, module.id);
+                            const enabled = allowed && access[module.id] !== false;
+                            return (
+                              <button
+                                key={module.id}
+                                type="button"
+                                aria-pressed={enabled}
+                                disabled={!allowed}
+                                title={allowed ? undefined : "Não disponível para este perfil"}
+                                onClick={() => toggleModule(member, module.id)}
+                                className="flex items-center gap-2 rounded-sm px-1 py-1 text-left text-xs text-text disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {enabled ? (
+                                  <ToggleRight className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                                ) : (
+                                  <ToggleLeft className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+                                )}
+                                {module.label}
+                              </button>
+                            );
+                          })}
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="w-fit"
+                            onClick={() => void saveAccess(member)}
+                          >
+                            Salvar acesso
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
+          )}
+
+          {!loading && pendingMembers.length > 0 && (
+            <div className="grid gap-2 rounded-md border border-warning bg-warning-surface p-3">
+              <div className="flex items-center gap-2">
+                <UserPlus aria-hidden="true" className="h-4 w-4 text-warning" />
+                <h3 className="text-xs font-semibold text-text">Convites pendentes</h3>
+              </div>
+              <ul className="grid gap-2">
+                {pendingMembers.map((member) => (
+                  <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-text">{member.name}</span>
+                      <span className="block truncate text-muted">{member.email}</span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Button variant="secondary" size="sm" onClick={() => void resendInvite(member)}>
+                        Reenviar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Cancelar convite de ${member.name}`}
+                        onClick={() => void cancelInvite(member)}
+                      >
+                        Cancelar
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Card>
 
         <Card className="grid content-start gap-4">
           <div className="grid gap-1">
-            <h2 className="text-sm font-semibold text-text">Convidar pessoa</h2>
-            <p className="text-xs text-muted">O convite usa o e-mail informado; nenhuma senha é escolhida aqui.</p>
+            <h2 className="text-sm font-semibold text-text">Criar membro</h2>
+            <p className="text-xs text-muted">
+              A senha inicial é temporária: o membro será obrigado a trocá-la no primeiro acesso.
+            </p>
           </div>
-          <form id="convite-form" className="grid gap-4" method="post" onSubmit={form.handleSubmit(addMember)} noValidate>
+          <form id="membro-form" className="grid gap-4" method="post" onSubmit={form.handleSubmit(addMember)} noValidate>
             <InputField label="Nome" error={errors.name?.message} {...form.register("name")} />
             <InputField label="E-mail" type="email" error={errors.email?.message} {...form.register("email")} />
             <SelectField label="Perfil" error={errors.role?.message} {...form.register("role")}>
-              <option value="manager">Gestor</option>
+              <option value="manager">Gerente</option>
+              <option value="attendant">Atendente</option>
               <option value="technician">Mecânico</option>
             </SelectField>
-            <Button type="submit" loading={isSubmitting}>Enviar convite</Button>
+            <InputField
+              label="Senha inicial"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              hint="Pelo menos 8 caracteres, com letra e número."
+              error={errors.password?.message}
+              {...form.register("password")}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  form.setValue("password", generateInitialPassword(), { shouldDirty: true, shouldValidate: true });
+                  setCopied(false);
+                }}
+              >
+                Gerar senha
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  const value = form.getValues("password");
+                  if (!value) return;
+                  try {
+                    await navigator.clipboard.writeText(value);
+                    setCopied(true);
+                  } catch {
+                    setMessage("Não foi possível copiar. Selecione a senha e copie manualmente.");
+                  }
+                }}
+              >
+                Copiar senha
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+                {showPassword ? "Ocultar senha" : "Mostrar senha"}
+              </Button>
+            </div>
+            {copied ? <p role="status" className="text-xs text-success">Senha copiada. Entregue-a fora do sistema.</p> : null}
+            <Button type="submit" loading={isSubmitting}>Criar membro</Button>
           </form>
-          <div className="grid gap-1 rounded-md border border-border bg-surface-muted p-4">
-            <h3 className="text-sm font-semibold text-text">Dados da oficina</h3>
-            <p className="text-xs text-muted">Endereço, contato e logotipo ficam em Configurações.</p>
-            <Link href="/configuracoes" className="w-fit text-xs font-semibold text-accent">Abrir configurações</Link>
-          </div>
         </Card>
       </div>
     </>

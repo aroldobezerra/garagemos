@@ -237,50 +237,63 @@ export default function ItensOrdemPage() {
         </div>
       </form>
 
-      <section className="mt-4 overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <section className="mt-4 w-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface shadow-card">
         <h2 className="sr-only">Itens do orçamento</h2>
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Itens do orçamento da ordem {order.number}</caption>
-          <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-3">Qtd.</th>
-              <th scope="col" className="px-3 py-3">Descrição</th>
-              <th scope="col" className="px-3 py-3">Responsável</th>
-              <th scope="col" className="px-3 py-3">Setor</th>
-              <th scope="col" className="px-3 py-3">Valor</th>
-              <th scope="col" className="px-3 py-3">Total</th>
-              <th scope="col" className="px-3 py-3">Aprovação</th>
-              <th scope="col" className="px-3 py-3"><span className="sr-only">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {fields.length === 0 ? (
-              <tr><td colSpan={8} className="p-4">
-                <EmptyState title="Orçamento sem itens" description="Adicione o primeiro serviço ou produto acima." />
-              </td></tr>
-            ) : fields.map((field, index) => {
-              const row = watchedItems[index];
-              const lineTotal = (Number(row?.quantity) || 0) * parseCurrencyToCents(row?.unitPrice ?? "");
-              const approval = row?.approval ?? "pending";
-              return (
-                <tr key={field.id} className="border-t border-border">
-                  <td className="px-3 py-2"><input aria-label={`Quantidade do item ${index + 1}`} inputMode="numeric" className="h-input-sm w-input-sm rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.quantity`)} onBlur={(event) => { itemsForm.register(`items.${index}.quantity`).onBlur(event); void persistRow(index); }} /></td>
-                  <td className="px-3 py-2"><input aria-label={`Descrição do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.description`)} onBlur={(event) => { itemsForm.register(`items.${index}.description`).onBlur(event); void persistRow(index); }} /></td>
-                  <td className="px-3 py-2"><input aria-label={`Responsável do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.responsible`)} onBlur={(event) => { itemsForm.register(`items.${index}.responsible`).onBlur(event); void persistRow(index); }} /></td>
-                  <td className="px-3 py-2"><input aria-label={`Setor do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.sector`)} onBlur={(event) => { itemsForm.register(`items.${index}.sector`).onBlur(event); void persistRow(index); }} /></td>
-                  <td className="px-3 py-2"><input aria-label={`Valor unitário do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.unitPrice`)} onBlur={(event) => { itemsForm.register(`items.${index}.unitPrice`).onBlur(event); void persistRow(index); }} /></td>
-                  <td className="px-3 py-2"><output aria-live="polite" className="whitespace-nowrap text-sm font-semibold text-text">{formatCents(lineTotal)}</output></td>
-                  <td className="px-3 py-2">
-                    <button type="button" onClick={() => void changeApproval(index, approval)} aria-label={`Alterar aprovação do item ${index + 1}, atualmente ${approvalLabels[approval]}`}>
-                      <Badge tone={approvalTones[approval]}>{approvalLabels[approval]}</Badge>
-                    </button>
-                  </td>
-                  <td className="px-3 py-2"><Button type="button" variant="ghost" size="sm" onClick={() => void removeRow(index)}>Remover</Button></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {fields.length === 0 ? (
+          <EmptyState title="Orçamento sem itens" description="Adicione o primeiro serviço ou produto acima." />
+        ) : (
+          <>
+            <div className="grid gap-3 p-3 md:hidden">
+              {fields.map((field, index) => {
+                const row = watchedItems[index];
+                const lineTotal = (Number(row?.quantity) || 0) * parseCurrencyToCents(row?.unitPrice ?? "");
+                const approval = row?.approval ?? "pending";
+                return (
+                  <article key={field.id} className="grid gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1"><label className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Descrição</label><input aria-label={`Descrição do item ${index + 1}`} className="mt-1 h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.description`)} onBlur={(event) => { itemsForm.register(`items.${index}.description`).onBlur(event); void persistRow(index); }} /></div>
+                      <button type="button" onClick={() => void changeApproval(index, approval)} aria-label={`Alterar aprovação do item ${index + 1}, atualmente ${approvalLabels[approval]}`}><Badge tone={approvalTones[approval]} label={approvalLabels[approval]}>{approvalLabels[approval]}</Badge></button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div><label className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Qtd.</label><input aria-label={`Quantidade do item ${index + 1}`} inputMode="numeric" className="mt-1 h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.quantity`)} onBlur={(event) => { itemsForm.register(`items.${index}.quantity`).onBlur(event); void persistRow(index); }} /></div>
+                      <div><label className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Valor</label><input aria-label={`Valor unitário do item ${index + 1}`} className="mt-1 h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.unitPrice`)} onBlur={(event) => { itemsForm.register(`items.${index}.unitPrice`).onBlur(event); void persistRow(index); }} /></div>
+                      <div><label className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Responsável</label><input aria-label={`Responsável do item ${index + 1}`} className="mt-1 h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.responsible`)} onBlur={(event) => { itemsForm.register(`items.${index}.responsible`).onBlur(event); void persistRow(index); }} /></div>
+                      <div><label className="text-[11px] font-semibold uppercase tracking-wide text-text-subtle">Setor</label><input aria-label={`Setor do item ${index + 1}`} className="mt-1 h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.sector`)} onBlur={(event) => { itemsForm.register(`items.${index}.sector`).onBlur(event); void persistRow(index); }} /></div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3"><p className="text-sm text-text-muted">Total: <output aria-live="polite" className="font-semibold text-text">{formatCents(lineTotal)}</output></p><Button type="button" variant="ghost" size="sm" onClick={() => void removeRow(index)}>Remover</Button></div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[920px] text-left text-sm">
+                <caption className="sr-only">Itens do orçamento da ordem {order.number}</caption>
+                <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+                  <tr><th scope="col" className="px-3 py-3">Qtd.</th><th scope="col" className="px-3 py-3">Descrição</th><th scope="col" className="px-3 py-3">Responsável</th><th scope="col" className="px-3 py-3">Setor</th><th scope="col" className="px-3 py-3">Valor</th><th scope="col" className="px-3 py-3">Total</th><th scope="col" className="px-3 py-3">Aprovação</th><th scope="col" className="px-3 py-3"><span className="sr-only">Ações</span></th></tr>
+                </thead>
+                <tbody>
+                  {fields.map((field, index) => {
+                    const row = watchedItems[index];
+                    const lineTotal = (Number(row?.quantity) || 0) * parseCurrencyToCents(row?.unitPrice ?? "");
+                    const approval = row?.approval ?? "pending";
+                    return (
+                      <tr key={field.id} className="border-t border-border">
+                        <td className="px-3 py-2"><input aria-label={`Quantidade do item ${index + 1}`} inputMode="numeric" className="h-input-sm w-input-sm rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.quantity`)} onBlur={(event) => { itemsForm.register(`items.${index}.quantity`).onBlur(event); void persistRow(index); }} /></td>
+                        <td className="px-3 py-2"><input aria-label={`Descrição do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.description`)} onBlur={(event) => { itemsForm.register(`items.${index}.description`).onBlur(event); void persistRow(index); }} /></td>
+                        <td className="px-3 py-2"><input aria-label={`Responsável do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.responsible`)} onBlur={(event) => { itemsForm.register(`items.${index}.responsible`).onBlur(event); void persistRow(index); }} /></td>
+                        <td className="px-3 py-2"><input aria-label={`Setor do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.sector`)} onBlur={(event) => { itemsForm.register(`items.${index}.sector`).onBlur(event); void persistRow(index); }} /></td>
+                        <td className="px-3 py-2"><input aria-label={`Valor unitário do item ${index + 1}`} className="h-input-sm w-full rounded-sm border border-border-input px-2 text-sm" {...itemsForm.register(`items.${index}.unitPrice`)} onBlur={(event) => { itemsForm.register(`items.${index}.unitPrice`).onBlur(event); void persistRow(index); }} /></td>
+                        <td className="px-3 py-2"><output aria-live="polite" className="whitespace-nowrap text-sm font-semibold text-text">{formatCents(lineTotal)}</output></td>
+                        <td className="px-3 py-2"><button type="button" onClick={() => void changeApproval(index, approval)} aria-label={`Alterar aprovação do item ${index + 1}, atualmente ${approvalLabels[approval]}`}><Badge tone={approvalTones[approval]} label={approvalLabels[approval]}>{approvalLabels[approval]}</Badge></button></td>
+                        <td className="px-3 py-2"><Button type="button" variant="ghost" size="sm" onClick={() => void removeRow(index)}>Remover</Button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="mt-4 grid gap-4 sm:grid-cols-3">

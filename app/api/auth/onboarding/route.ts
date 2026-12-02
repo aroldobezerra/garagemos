@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   name: z.string().min(3),
+  ownerName: z.string().min(3),
   email: z.string().email(),
   phone: z.string().min(8),
   document: z.string().min(11),
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
     const supabase = await getSupabaseServer();
     const onboarding = {
       name: input.name,
+      ownerName: input.ownerName,
       email: input.email,
       phone: input.phone,
       document: input.document,
@@ -29,12 +31,19 @@ export async function POST(request: Request) {
     const { error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      options: { data: { onboarding, full_name: input.name } },
+      options: { data: { onboarding, full_name: input.ownerName } },
     });
     if (error) {
+      console.error("[auth/onboarding] signUp:", {
+        message: error.message,
+        status: error.status,
+        code: (error as { code?: string }).code,
+      });
       const message = /already registered|já cadastrado|já registrado/i.test(error.message)
         ? "Este e-mail já possui uma conta. Entre para continuar."
-        : "Não foi possível criar a conta. Confira os dados informados.";
+        : process.env.NODE_ENV === "development"
+          ? `Não foi possível criar a conta: ${error.message}`
+          : "Não foi possível criar a conta. Confira os dados informados.";
       return NextResponse.json({ error: message }, { status: 409 });
     }
 
