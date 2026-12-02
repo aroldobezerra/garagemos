@@ -46,7 +46,8 @@ export function BudgetForm({ clients, vehicles, defaultValues, submitLabel, onSu
     },
     mode: "onSubmit",
   });
-  const { control, isSubmitting } = form;
+  const { control, formState } = form;
+  const { isSubmitting } = formState;
 
   // Lê errors de forma segura — o proxy do react-hook-form pode lançar no primeiro render
   let safeErrors: Record<string, { message?: string }> = {};
