@@ -214,7 +214,7 @@ export const apiDataStore: DataStore = {
   },
 
   resetMemberPassword(id: Id) {
-    return request<MemberPasswordResetResult>(`/settings/team/${id}/reset-password`, json("POST", {}));
+    return request<MemberPasswordResetResult>(`/settings/team/${id}/password`, json("POST", {}));
   },
 
   setMemberRole(id: Id, role: Role) {
