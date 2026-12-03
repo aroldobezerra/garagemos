@@ -218,7 +218,7 @@ export default function AdminPage() {
             <p className="truncate text-lg font-bold text-text">{loading ? "—" : value}</p>
           </div>
         </Card>
-      )}
+      ))}
 
       {message ? (
         <p role="status" className="mt-4 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
@@ -279,6 +279,33 @@ export default function AdminPage() {
                         </Button>
                       </span>
                       {isOwner && <span className="sr-only">O dono da oficina não pode ser desativado.</span>}
+                      {!isOwner && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={resettingPassword === member.id}
+                            onClick={() => void resetPassword(member)}
+                          >
+                            {resettingPassword === member.id ? "Redefinindo..." : "Nova senha"}
+                          </Button>
+                          {tempPassword && tempPasswordMemberId === member.id && (
+                            <div className="flex items-center gap-2 bg-accent-surface rounded-lg px-2 py-1 text-xs text-accent border border-accent">
+                              <span className="font-mono text-[10px]">{tempPassword}</span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={async () => {
+                                  await navigator.clipboard.writeText(tempPassword);
+                                  setCopied(true);
+                                }}
+                              >
+                                Copiar
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="sm:col-span-3 border-t border-border/60 pt-2">
                       <button
