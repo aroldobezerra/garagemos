@@ -41,7 +41,7 @@ import {
 } from "@/lib/api/mappers";
 import { isCashInflow } from "@/lib/cash-movements";
 import { resolveModuleAccess } from "@/lib/modules";
-import { passwordSchema } from "@/lib/password";
+import { passwordSchema, generateInitialPassword } from "@/lib/password";
 import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { fromDbRole, toDbRole } from "@/lib/roles";
 import { assertAllowed, assertFound, HttpError, noContent, ok, parseBody, parseQuery, problem } from "@/lib/http";
@@ -1175,6 +1175,30 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
       .eq("org_id", ctx.orgId);
     if (error) throw new HttpError(500, error.message);
     return noContent();
+  }
+
+  if (rest.length === 2 && rest[1] === "password" && request.method === "POST") {
+    const id = idSchema.parse(rest[0]);
+    const { data: foundMember } = await ctx.supabase
+      .from("organization_members")
+      .select("id, org_id, user_id, role")
+      .eq("org_id", ctx.orgId)
+      .eq("id", id)
+      .maybeSingle();
+    const member = assertFound(foundMember, "Membro não encontrado.");
+    if (member.role === "owner") throw new HttpError(400, "Não é possível redefinir a senha do dono da oficina.");
+    const admin = getSupabaseAdmin();
+    const temporaryPassword = generateInitialPassword();
+    const { error } = await admin.auth.admin.updateUserById(member.user_id, {
+      password: temporaryPassword,
+    });
+    if (error) throw new HttpError(409, "Não foi possível redefinir a senha.");
+    await ctx.supabase
+      .from("organization_members")
+      .update({ must_change_password: true })
+      .eq("id", id)
+      .eq("org_id", ctx.orgId);
+    return ok({ temporaryPassword });
   }
 
   if (rest.length === 1 && request.method === "PATCH") {

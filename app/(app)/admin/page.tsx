@@ -36,6 +36,9 @@ export default function AdminPage() {
   const [moduleDrafts, setModuleDrafts] = useState<Record<string, Record<string, boolean>>>({});
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState<string | null>(null);
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [tempPasswordMemberId, setTempPasswordMemberId] = useState<string | null>(null);
   const form = useForm<MemberValues>({
     resolver: zodResolver(memberSchema),
     defaultValues: defaults,
@@ -150,6 +153,26 @@ export default function AdminPage() {
     }
   }
 
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
+
+  async function resetPassword(member: Member) {
+    if (member.role === "owner") {
+      setMessage("O dono da oficina não pode ter a senha redefinida.");
+      return;
+    }
+    setResettingPassword(member.id);
+    try {
+      const result = await store.resetMemberPassword(member.id);
+      setTempPassword(result.temporaryPassword);
+      setTempPasswordMemberId(member.id);
+      setMessage(`Nova senha de ${member.name}: ${result.temporaryPassword}. Informe ao membro; ele deverá trocá-la no próximo acesso.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível redefinir a senha.");
+    } finally {
+      setResettingPassword(null);
+    }
+  }
+
   function toggleModule(member: Member, moduleId: ModuleId) {
     if (!roleAllowsModule(member.role, moduleId)) return;
     setModuleDrafts((previous) => ({
@@ -258,6 +281,34 @@ export default function AdminPage() {
                         </Button>
                       </span>
                       {isOwner && <span className="sr-only">O dono da oficina não pode ser desativado.</span>}
+                      {!isOwner && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={resettingPassword === member.id}
+                            onClick={() => void resetPassword(member)}
+                          >
+                            {resettingPassword === member.id ? "Redefinindo..." : "Nova senha"}
+                          </Button>
+                          {tempPassword && member.id === resettingPassword ? null : null}
+                          {tempPassword && tempPasswordMemberId === member.id && (
+                            <div className="flex items-center gap-2 bg-accent-surface rounded-lg px-2 py-1 text-xs text-accent border border-accent">
+                              <span className="font-mono text-[10px]">{tempPassword}</span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={async () => {
+                                  await navigator.clipboard.writeText(tempPassword);
+                                  setCopied(true);
+                                }}
+                              >
+                                Copiar
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="sm:col-span-3 border-t border-border/60 pt-2">
                       <button
