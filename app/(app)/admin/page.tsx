@@ -209,16 +209,16 @@ export default function AdminPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        {metrics.map(({ label, value, icon, tone }) => (
-          <Card key={label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
+        {metrics.map((metric) => (
+          <Card key={metric.label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-muted">{label}</span>
-              <IconTile icon={icon} tone={tone} className="h-input-sm w-input-sm rounded-sm" />
+              <span className="text-sm text-muted">{metric.label}</span>
+              <IconTile icon={metric.icon} tone={metric.tone} className="h-input-sm w-input-sm rounded-sm" />
             </div>
-            <p className="truncate text-lg font-bold text-text">{loading ? "—" : value}</p>
+            <p className="truncate text-lg font-bold text-text">{loading ? "—" : metric.value}</p>
           </div>
-        </Card>
-      ))}
+        ))}
+      </div>
 
       {message ? (
         <p role="status" className="mt-4 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
@@ -359,9 +359,9 @@ export default function AdminPage() {
                       ) : null}
                     </div>
                   </li>
-                );
-              })}
-            </ul>
+                )}
+              </ul>
+            )}
           )}
           {!loading && pendingMembers.length > 0 && (
             <div className="grid gap-2 rounded-md border border-warning bg-warning-surface p-3">
