@@ -9,6 +9,8 @@ const port = portArg >= 0 ? process.argv[portArg + 1] : "3000";
 const base = `http://localhost:${port}`;
 const warmPaths = [
   "/entrar",
+  "/esqueci-senha",
+  "/redefinir-senha",
   "/comecar",
   "/dashboard",
   "/clientes",

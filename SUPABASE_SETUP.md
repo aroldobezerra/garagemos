@@ -108,6 +108,30 @@ DATABASE_SSL=require
 
 ---
 
+## Passo 6.1: Configurar recuperação de senha
+
+O fluxo usa o endpoint `/auth/confirm` para trocar o código do Supabase por uma sessão e liberar a página `/redefinir-senha`.
+
+1. No Supabase, vá em **Authentication** → **URL Configuration**:
+   - **Site URL**: `https://garagemos.vercel.app`
+   - **Redirect URLs**:
+     - `https://garagemos.vercel.app/auth/confirm`
+     - `http://localhost:3102/auth/confirm`
+     - `http://localhost:3000/auth/confirm`
+2. Em **Authentication** → **Emails** → **Reset Password**, use um link com `TokenHash`:
+   ```html
+   <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Redefinir senha</a>
+   ```
+   O app também aceita o template padrão com `{{ .ConfirmationURL }}`, que gera um link com `code`. Nesse caso, o link só funciona no mesmo navegador em que a recuperação foi solicitada.
+3. **Restrição do plano Free (a partir de 03/06/2026):** projetos novos usando o SMTP padrão do Supabase não podem editar os templates de e-mail. O editor fica somente leitura. Para liberar, configure um **SMTP próprio** em **Authentication** → **Emails** → **SMTP Settings** ou use um plano pago. Sem SMTP próprio, mantenha o template padrão e abra o link no mesmo navegador da solicitação.
+   - O SMTP padrão também envia somente para membros da equipe do projeto e tem limite baixo (cerca de 2 e-mails por hora).
+   - Exemplo com Resend: host `smtp.resend.com`, porta `465`, usuário `resend`, senha = API key, remetente de um domínio verificado.
+4. Para produção, use um **SMTP próprio** e um domínio verificado. O serviço padrão do Supabase não serve para uso real.
+
+> O cookie de recuperação usa `RECOVERY_COOKIE_SECRET` quando configurado. Se ficar vazio, o sistema usa `ORDER_LINK_SECRET` como fallback.
+
+---
+
 ## Passo 7: Reiniciar o servidor de desenvolvimento
 
 No terminal, pare o servidor (Ctrl+C) e reinicie:

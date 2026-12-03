@@ -611,6 +611,15 @@ export interface PasswordChangeInput {
   confirmPassword: string;
 }
 
+export interface PasswordResetRequestInput {
+  email: string;
+}
+
+export interface PasswordResetInput {
+  password: string;
+  confirmPassword: string;
+}
+
 export interface ClientInput extends Omit<Client, "id" | "orgId" | "createdAt"> {}
 
 export interface VehicleInput extends Omit<Vehicle, "id" | "orgId" | "createdAt"> {}
@@ -624,6 +633,8 @@ export interface DataStore {
   onboarding(input: OnboardingInput): Promise<Session>;
   login(input: LoginInput): Promise<Session>;
   changePassword(input: PasswordChangeInput): Promise<Session>;
+  requestPasswordReset(input: PasswordResetRequestInput): Promise<{ sent: boolean }>;
+  resetPassword(input: PasswordResetInput): Promise<{ reset: boolean }>;
   logout(): Promise<void>;
 
   listOptions(domain: OptionDomain): Promise<SettingOption[]>;

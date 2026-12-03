@@ -61,6 +61,8 @@ import type {
   OptionDomain,
   OrganizationInput,
   PasswordChangeInput,
+  PasswordResetInput,
+  PasswordResetRequestInput,
   OrderAnalysis,
   OrderSend,
   PartRequest,
@@ -128,6 +130,7 @@ interface PersistedState {
   sessionOrgId?: Id;
   sessionMemberId?: Id;
   credentials?: Record<Id, { current: PasswordDigest }>;
+  passwordResetEmail?: string;
 }
 
 function newId(prefix: string): string {
@@ -385,6 +388,47 @@ export class FakeDataStore implements DataStore {
     current.member.mustChangePassword = false;
     this.write(state);
     return { org: current.org, member: current.member };
+  }
+
+  async requestPasswordReset(input: PasswordResetRequestInput): Promise<{ sent: boolean }> {
+    const email = input.email.trim().toLowerCase();
+    const state = this.read();
+    const member = state.members.find((m) => m.email.toLowerCase() === email && m.active);
+    if (member) {
+      state.passwordResetEmail = email;
+      this.write(state);
+    }
+    // Mantém a mesma resposta para e-mails cadastrados e não cadastrados.
+    return { sent: true };
+  }
+
+  async resetPassword(input: PasswordResetInput): Promise<{ reset: boolean }> {
+    const parsed = passwordSchema.safeParse(input.password);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Senha inválida.");
+    if (input.password !== input.confirmPassword) throw new Error("As senhas não coincidem.");
+
+    const state = this.read();
+    const email = state.passwordResetEmail;
+    if (!email) throw new Error("Solicite a recuperação de senha novamente.");
+
+    const member = state.members.find((m) => m.email.toLowerCase() === email && m.active);
+    if (!member) throw new Error("Não encontramos uma conta ativa para este e-mail.");
+
+    const credential = state.credentials?.[member.id];
+    if (credential && (await verifyPassword(parsed.data, credential.current))) {
+      throw new Error("A nova senha não pode ser igual à senha atual.");
+    }
+
+    state.credentials = {
+      ...state.credentials,
+      [member.id]: { current: await hashPassword(parsed.data) },
+    };
+    member.mustChangePassword = false;
+    delete state.passwordResetEmail;
+    delete state.sessionOrgId;
+    delete state.sessionMemberId;
+    this.write(state);
+    return { reset: true };
   }
 
   async listOptions(domain: OptionDomain): Promise<SettingOption[]> {

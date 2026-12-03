@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PRODUCT_NAME } from "./brand";
 
-const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const baseUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export const siteConfig = {
   name: PRODUCT_NAME,
@@ -129,6 +130,18 @@ export const pageMetadata: Record<string, Metadata> = {
     title: "Entrar",
     description: "Acesse sua conta na oficina.",
     path: "/entrar",
+    noIndex: true,
+  }),
+  "/esqueci-senha": generatePageMetadata({
+    title: "Recuperar senha",
+    description: "Solicite um link para redefinir a senha da sua conta.",
+    path: "/esqueci-senha",
+    noIndex: true,
+  }),
+  "/redefinir-senha": generatePageMetadata({
+    title: "Criar nova senha",
+    description: "Crie uma nova senha para acessar a sua conta.",
+    path: "/redefinir-senha",
     noIndex: true,
   }),
   "/comecar": generatePageMetadata({

@@ -35,6 +35,8 @@ import type {
   OrganizationStatus,
   PlanType,
   PasswordChangeInput,
+  PasswordResetInput,
+  PasswordResetRequestInput,
   OrderAnalysis,
   OrderSend,
   PartRequest,
@@ -151,6 +153,14 @@ export const apiDataStore: DataStore = {
   async changePassword(input: PasswordChangeInput) {
     await authRequest("/change-password", input);
     return currentSession();
+  },
+
+  requestPasswordReset(input: PasswordResetRequestInput) {
+    return authRequest<{ sent: boolean }>("/forgot-password", input);
+  },
+
+  resetPassword(input: PasswordResetInput) {
+    return authRequest<{ reset: boolean }>("/reset-password", input);
   },
 
   async logout() {

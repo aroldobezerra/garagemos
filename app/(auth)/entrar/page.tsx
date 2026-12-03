@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -36,6 +36,13 @@ export default function EntrarPage() {
     mode: "onSubmit",
   });
   const { isSubmitting, errors } = form.formState;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("erro") === "recuperacao") {
+      setLoginError("O link de recuperação expirou ou é inválido. Solicite um novo; se o problema continuar, abra o link no mesmo navegador em que fez a solicitação.");
+    }
+  }, []);
 
   async function onSubmit(values: Values) {
     setLoginError("");
@@ -167,6 +174,15 @@ export default function EntrarPage() {
                   <Eye className="w-[18px] h-[18px]" />
                 )}
               </button>
+            </div>
+
+            <div className="flex justify-end">
+              <Link
+                href="/esqueci-senha"
+                className="text-xs font-medium text-white/70 transition-colors hover:text-white"
+              >
+                Esqueci minha senha
+              </Link>
             </div>
 
             <Button
