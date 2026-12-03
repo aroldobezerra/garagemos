@@ -27,6 +27,18 @@ const memberSchema = z.object({
 type MemberValues = z.infer<typeof memberSchema>;
 const defaults: MemberValues = { name: "", email: "", role: "manager", password: "" };
 
+function MetricCard({ label, value, icon, tone }: { label: string; value: string; icon: any; tone: string }) {
+  return (
+    <Card key={label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm text-muted">{label}</span>
+        <IconTile icon={icon} tone={tone} className="h-input-sm w-input-sm rounded-sm" />
+      </div>
+      <p className="truncate text-lg font-bold text-text">{loading ? "—" : value}</p>
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const { store, session, revision, refresh } = useData();
   const [team, setTeam] = useState<Member[]>([]);
@@ -194,6 +206,11 @@ export default function AdminPage() {
   const pendingMembers = team.filter((member) => !member.active);
   const mechanics = team.filter((member) => member.role === "technician").length;
   const managers = team.filter((member) => member.role === "manager").length;
+  const metrics = [
+    { label: "Mecânicos / gerentes", value: `${mechanics}/${managers}`, icon: Wrench, tone: "accent" },
+    { label: "Perfis ativos", value: `${activeCount}/${team.length}`, icon: Users, tone: "success" },
+    { label: "Convites pendentes", value: String(pendingMembers.length), icon: UserPlus, tone: "warning" },
+  ] as const;
 
   return (
     <>
@@ -205,13 +222,14 @@ export default function AdminPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {metrics.map((metric) => (
-          <Card key={metric.label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-muted">{metric.label}</span>
-              <IconTile icon={metric.icon} tone={metric.tone} className="h-input-sm w-input-sm rounded-sm" />
-            </div>
-            <p className="truncate text-lg font-bold text-text">{loading ? "—" : metric.value}</p>
-          </div>
+          <MetricCard
+            key={metric.label}
+            label={metric.label}
+            value={loading ? "—" : metric.value}
+            icon={metric.icon}
+            tone={metric.tone}
+            loading={loading}
+          />
         ))}
       </div>
 
