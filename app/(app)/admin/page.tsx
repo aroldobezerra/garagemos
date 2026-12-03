@@ -153,8 +153,6 @@ export default function AdminPage() {
     }
   }
 
-  const [tempPassword, setTempPassword] = useState<string | null>(null);
-
   async function resetPassword(member: Member) {
     if (member.role === "owner") {
       setMessage("O dono da oficina não pode ter a senha redefinida.");
@@ -218,9 +216,9 @@ export default function AdminPage() {
               <IconTile icon={icon} tone={tone} className="h-input-sm w-input-sm rounded-sm" />
             </div>
             <p className="truncate text-lg font-bold text-text">{loading ? "—" : value}</p>
-          </Card>
-        ))}
-      </div>
+          </div>
+        </Card>
+      )}
 
       {message ? (
         <p role="status" className="mt-4 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
@@ -281,34 +279,6 @@ export default function AdminPage() {
                         </Button>
                       </span>
                       {isOwner && <span className="sr-only">O dono da oficina não pode ser desativado.</span>}
-                      {!isOwner && (
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={resettingPassword === member.id}
-                            onClick={() => void resetPassword(member)}
-                          >
-                            {resettingPassword === member.id ? "Redefinindo..." : "Nova senha"}
-                          </Button>
-                          {tempPassword && member.id === resettingPassword ? null : null}
-                          {tempPassword && tempPasswordMemberId === member.id && (
-                            <div className="flex items-center gap-2 bg-accent-surface rounded-lg px-2 py-1 text-xs text-accent border border-accent">
-                              <span className="font-mono text-[10px]">{tempPassword}</span>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={async () => {
-                                  await navigator.clipboard.writeText(tempPassword);
-                                  setCopied(true);
-                                }}
-                              >
-                                Copiar
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
                     <div className="sm:col-span-3 border-t border-border/60 pt-2">
                       <button
@@ -366,7 +336,6 @@ export default function AdminPage() {
               })}
             </ul>
           )}
-
           {!loading && pendingMembers.length > 0 && (
             <div className="grid gap-2 rounded-md border border-warning bg-warning-surface p-3">
               <div className="flex items-center gap-2">
