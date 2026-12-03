@@ -24,6 +24,8 @@ import type {
   LoginInput,
   Member,
   MemberInput,
+  MemberPasswordResetResult,
+  MemberUpdateInput,
   NFe,
   NFeInput,
   NPS,
@@ -205,6 +207,14 @@ export const apiDataStore: DataStore = {
 
   addMember(input: MemberInput) {
     return request<Member>("/settings/team", json("POST", input));
+  },
+
+  updateMember(id: Id, input: MemberUpdateInput) {
+    return request<Member>(`/settings/team/${id}`, json("PATCH", input));
+  },
+
+  resetMemberPassword(id: Id) {
+    return request<MemberPasswordResetResult>(`/settings/team/${id}/reset-password`, json("POST", {}));
   },
 
   setMemberRole(id: Id, role: Role) {
