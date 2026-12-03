@@ -194,11 +194,6 @@ export default function AdminPage() {
   const pendingMembers = team.filter((member) => !member.active);
   const mechanics = team.filter((member) => member.role === "technician").length;
   const managers = team.filter((member) => member.role === "manager").length;
-  const metrics = [
-    { label: "Mecânicos / gerentes", value: `${mechanics}/${managers}`, icon: Wrench, tone: "accent" },
-    { label: "Perfis ativos", value: `${activeCount}/${team.length}`, icon: Users, tone: "success" },
-    { label: "Convites pendentes", value: String(pendingMembers.length), icon: UserPlus, tone: "warning" },
-  ] as const;
 
   return (
     <>
