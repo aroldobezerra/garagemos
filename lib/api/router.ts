@@ -100,7 +100,13 @@ async function membersFor(ctx: AuthContext): Promise<Row[]> {
     .from("organization_members")
     .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
     .eq("org_id", ctx.orgId);
-  return data ?? [];
+  const rows = (data ?? []) as Row[];
+  const userIds = rows.map((row) => row.user_id).filter(Boolean);
+  if (userIds.length === 0) return rows;
+  const admin = getSupabaseAdmin();
+  const { data: profiles } = await admin.from("profiles").select("id, full_name, email").in("id", userIds);
+  const byId = new Map(((profiles ?? []) as Row[]).map((profile) => [profile.id, profile]));
+  return rows.map((row) => ({ ...row, profiles: byId.get(row.user_id) ?? row.profiles }));
 }
 
 async function orderFor(ctx: AuthContext, orderId: string): Promise<Row> {
@@ -1070,16 +1076,20 @@ const organizationSchema = z.object({
 });
 
 function teamDto(rows: Row[], profiles: Row[]) {
-  return rows.map((row) => ({
-    id: row.id,
-    orgId: row.org_id,
-    name: profileName(row),
-    email: profiles?.find((profile) => profile.id === row.user_id)?.email ?? "",
-    role: fromDbRole(row.role),
-    active: row.active,
-    moduleAccess: (row.module_access as Record<string, boolean> | null) ?? undefined,
-    mustChangePassword: row.must_change_password === true,
-  }));
+  return rows.map((row) => {
+    const profile = profiles.find((item) => item.id === row.user_id);
+    const embedded = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    return {
+      id: row.id,
+      orgId: row.org_id,
+      name: text(profile?.full_name) || text(embedded?.full_name),
+      email: text(profile?.email) || text(embedded?.email),
+      role: fromDbRole(row.role),
+      active: row.active,
+      moduleAccess: (row.module_access as Record<string, boolean> | null) ?? undefined,
+      mustChangePassword: row.must_change_password === true,
+    };
+  });
 }
 
 async function teamRows(ctx: AuthContext, includeInactive: boolean): Promise<Row[]> {
@@ -1099,8 +1109,12 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
     if (request.method === "GET") {
       const query = parseQuery(request, z.object({ all: z.string().optional() }));
       const rows = await teamRows(ctx, query.all === "true");
-      const { data: profiles } = await ctx.supabase.from("profiles").select("id, email");
-      return ok(teamDto(rows, profiles ?? []));
+      const userIds = rows.map((row) => row.user_id).filter(Boolean);
+      const admin = getSupabaseAdmin();
+      const { data: profiles } = userIds.length > 0
+        ? await admin.from("profiles").select("id, full_name, email").in("id", userIds)
+        : { data: [] as Row[] };
+      return ok(teamDto(rows, (profiles ?? []) as Row[]));
     }
     if (request.method === "POST") {
       const input = await parseBody(request, z.object({
@@ -1140,7 +1154,7 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
         .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
         .single();
       if (memberError) throw new HttpError(409, memberError.message);
-      return ok(teamDto([member], [{ id: created.user.id, email: input.email }])[0], 201);
+      return ok(teamDto([member], [{ id: created.user.id, email: input.email, full_name: input.name } as Row])[0], 201);
     }
   }
 
@@ -1197,8 +1211,13 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
       .eq("org_id", ctx.orgId)
       .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
       .single();
-    const { data: profiles } = await ctx.supabase.from("profiles").select("id, email");
-    return ok(teamDto([assertFound(updated)], profiles ?? [])[0]);
+    const updatedRow = assertFound(updated);
+    const admin = getSupabaseAdmin();
+    const { data: profiles } = await admin
+      .from("profiles")
+      .select("id, full_name, email")
+      .eq("id", updatedRow.user_id);
+    return ok(teamDto([updatedRow], (profiles ?? []) as Row[])[0]);
   }
 
   throw new HttpError(405, "Método não permitido.");
