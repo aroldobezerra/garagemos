@@ -50,6 +50,8 @@ import type {
   LoginInput,
   Member,
   MemberInput,
+  MemberUpdateInput,
+  MemberPasswordResetResult,
   NFe,
   NFeInput,
   NPS,
@@ -606,6 +608,43 @@ export class FakeDataStore implements DataStore {
     state.members.splice(index, 1);
     if (state.credentials) delete state.credentials[id];
     this.write(state);
+  }
+
+  async updateMember(id: Id, input: MemberUpdateInput): Promise<Member> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    const member = state.members.find((m) => m.id === id && m.orgId === orgId);
+    if (!member) throw new Error("Membro não encontrado.");
+    if (input.name) member.name = input.name.trim();
+    if (input.email) member.email = input.email.trim().toLowerCase();
+    if (input.role) member.role = normalizeRole(input.role);
+    if (input.password) {
+      const parsed = passwordSchema.safeParse(input.password);
+      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Senha inválida.");
+      state.credentials = {
+        ...state.credentials,
+        [member.id]: { current: await hashPassword(parsed.data) },
+      };
+    }
+    this.write(state);
+    return { ...member };
+  }
+
+  async resetMemberPassword(memberId: Id): Promise<MemberPasswordResetResult> {
+    const state = this.read();
+    const orgId = this.current(state)?.org.id ?? DEMO_ORG_ID;
+    const member = state.members.find((m) => m.id === memberId && m.orgId === orgId);
+    if (!member) throw new Error("Membro não encontrado.");
+    if (member.role === "owner") throw new Error("O dono da oficina não pode ter a senha redefinida.");
+    const tempPassword = Math.random().toString(36).slice(2, 10).toUpperCase();
+    const digest = await hashPassword(tempPassword);
+    state.credentials = {
+      ...state.credentials,
+      [memberId]: { current: digest },
+    };
+    member.mustChangePassword = true;
+    this.write(state);
+    return { temporaryPassword: tempPassword };
   }
 
   async setMemberModuleAccess(id: Id, access: Record<string, boolean>): Promise<Member> {

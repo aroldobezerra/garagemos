@@ -27,7 +27,7 @@ const memberSchema = z.object({
 type MemberValues = z.infer<typeof memberSchema>;
 const defaults: MemberValues = { name: "", email: "", role: "manager", password: "" };
 
-function MetricCard({ label, value, icon, tone }: { label: string; value: string; icon: any; tone: string }) {
+function MetricCard({ label, value, icon, tone, loading }: { label: string; value: string; icon: any; tone: "accent" | "success" | "warning"; loading: boolean }) {
   return (
     <Card key={label} className="grid gap-3 transition-transform duration-base ease-brand hover:-translate-y-0.5">
       <div className="flex items-center justify-between gap-2">
@@ -35,7 +35,7 @@ function MetricCard({ label, value, icon, tone }: { label: string; value: string
         <IconTile icon={icon} tone={tone} className="h-input-sm w-input-sm rounded-sm" />
       </div>
       <p className="truncate text-lg font-bold text-text">{loading ? "—" : value}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -372,10 +372,10 @@ export default function AdminPage() {
                       ) : null}
                     </div>
                   </li>
-                )}
+                );
+              })}
               </ul>
             )}
-          )}
           {!loading && pendingMembers.length > 0 && (
             <div className="grid gap-2 rounded-md border border-warning bg-warning-surface p-3">
               <div className="flex items-center gap-2">

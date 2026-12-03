@@ -605,6 +605,19 @@ export interface MemberInput {
   password: string;
 }
 
+export interface MemberUpdateInput {
+  name?: string;
+  email?: string;
+  role?: Role;
+  active?: boolean;
+  password?: string;
+  moduleAccess?: Record<string, boolean>;
+}
+
+export interface MemberPasswordResetResult {
+  temporaryPassword: string;
+}
+
 export interface PasswordChangeInput {
   currentPassword: string;
   newPassword: string;
@@ -647,6 +660,8 @@ export interface DataStore {
   setOrganizationPlan(id: Id, plan: PlanType, planStatus: "active" | "past_due" | "canceled" | "trial"): Promise<Organization>;
   deleteOrganization(id: Id): Promise<void>;
   addMember(input: MemberInput): Promise<Member>;
+  updateMember(id: Id, input: MemberUpdateInput): Promise<Member>;
+  resetMemberPassword(id: Id): Promise<MemberPasswordResetResult>;
   setMemberRole(id: Id, role: Role): Promise<Member>;
   setMemberActive(id: Id, active: boolean): Promise<Member>;
   removeMember(id: Id): Promise<void>;
