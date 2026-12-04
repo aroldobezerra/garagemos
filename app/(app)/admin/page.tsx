@@ -9,6 +9,7 @@ import { z } from "zod";
 import { useData } from "@/components/data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { InputField, SelectField } from "@/components/ui/field";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Card, PageHeader, Skeleton } from "@/components/ui/layout";
@@ -51,6 +52,10 @@ export default function AdminPage() {
   const [resettingPassword, setResettingPassword] = useState<string | null>(null);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [tempPasswordMemberId, setTempPasswordMemberId] = useState<string | null>(null);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const form = useForm<MemberValues>({
     resolver: zodResolver(memberSchema),
     defaultValues: defaults,
@@ -120,6 +125,33 @@ export default function AdminPage() {
       setMessage("Membro criado. Entregue a senha inicial ao membro; ele precisará trocá-la no primeiro acesso.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível criar o membro.");
+    }
+  }
+
+  function openEdit(member: Member) {
+    setMessage("");
+    setEditingMember(member);
+    setEditName(member.name);
+    setEditEmail(member.email);
+  }
+
+  async function saveEdit() {
+    if (!editingMember) return;
+    if (editName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editEmail.trim())) {
+      setMessage("Informe um nome e um e-mail válidos.");
+      return;
+    }
+    setSavingEdit(true);
+    setMessage("");
+    try {
+      await store.updateMember(editingMember.id, { name: editName.trim(), email: editEmail.trim().toLowerCase() });
+      setEditingMember(null);
+      refresh();
+      setMessage(`Dados de ${editName.trim()} atualizados.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível salvar os dados do membro.");
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -274,7 +306,6 @@ export default function AdminPage() {
                       value={member.role}
                       onChange={(event) => void changeRole(member, event.target.value as Role)}
                     >
-                      <option value="owner">Dono</option>
                       <option value="manager">Gerente</option>
                       <option value="attendant">Atendente</option>
                       <option value="technician">Mecânico</option>
@@ -294,6 +325,9 @@ export default function AdminPage() {
                       {isOwner && <span className="sr-only">O dono da oficina não pode ser desativado.</span>}
                       {!isOwner && (
                         <div className="flex items-center gap-2">
+                          <Button variant="outline" size="sm" onClick={() => openEdit(member)}>
+                            Editar
+                          </Button>
                           <Button
                             variant="outline"
                             size="sm"
@@ -477,6 +511,33 @@ export default function AdminPage() {
           </form>
         </Card>
       </div>
+
+      <Dialog
+        open={editingMember !== null}
+        onClose={() => setEditingMember(null)}
+        title="Editar membro"
+        description="Altere o nome e o e-mail usados para entrar na oficina."
+      >
+        <div className="grid gap-4">
+          <InputField
+            label="Nome"
+            value={editName}
+            onChange={(event) => setEditName(event.target.value)}
+            autoComplete="name"
+          />
+          <InputField
+            label="E-mail"
+            type="email"
+            value={editEmail}
+            onChange={(event) => setEditEmail(event.target.value)}
+            autoComplete="email"
+          />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditingMember(null)}>Cancelar</Button>
+            <Button onClick={() => void saveEdit()} loading={savingEdit}>Salvar alterações</Button>
+          </div>
+        </div>
+      </Dialog>
     </>
   );
 }

@@ -53,6 +53,7 @@ export default function NovoVeiculoPage() {
   const { store, refresh } = useData();
   const [clients, setClients] = useState<Client[]>([]);
   const [plateMessage, setPlateMessage] = useState("");
+  const [plateError, setPlateError] = useState("");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -84,7 +85,8 @@ export default function NovoVeiculoPage() {
     setValue,
     getValues: form.getValues,
     platePath: "plate",
-    onFound: () => setPlateMessage("Dados locais de demonstração preenchidos. Confira antes de salvar."),
+    onFound: () => setPlateMessage("Dados preenchidos automaticamente pela consulta de placa. Confira antes de salvar."),
+    onError: (message) => setPlateError(message),
   });
 
   const [clientsLoading, setClientsLoading] = useState(true);
@@ -140,8 +142,8 @@ export default function NovoVeiculoPage() {
           <InputField
             label="Placa"
             placeholder="ABC1D23"
-            hint={plateMessage || "Placas da base de demonstração preenchem marca, modelo e ano automaticamente. Confira antes de salvar."}
-            error={errors.plate?.message}
+            hint={plateError || plateMessage || "Informe a placa para preenchimento automático de marca, modelo e ano."}
+            error={errors.plate?.message || plateError}
             {...form.register("plate")}
             className="sm:col-span-2"
           />

@@ -51,8 +51,13 @@ Este guia o levará passo a passo para configurar o Supabase e sincronizar dados
    - `0006_roles_and_platform.sql`
    - `0007_must_change_password.sql`
    - `0008_product_barcode.sql`
+   - `0009_fix_access_token_hook_and_rls.sql`
+   - `0010_suppliers_fields.sql`
+   - `0011_team_admin_hardening.sql`
 
 > **Dica:** Você pode concatenar todos os arquivos em um único bloco e executar de uma vez.
+
+> ⚠️ A `0011_team_admin_hardening.sql` restringe a escrita em `organization_members` somente ao dono da oficina e cria a função `is_org_owner`. Depois de aplicá-la, confirme que o dono consegue criar/editar membros e que um membro comum não consegue promover a si mesmo nem limpar a obrigatoriedade de troca de senha.
 
 ---
 

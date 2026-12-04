@@ -1,7 +1,17 @@
 /**
- * Base local de demonstração para pré-preenchimento por placa.
- * Não consulta serviço externo: a consulta real depende de provedor público oficial próprio.
+ * Consulta de placa veicular com suporte a API externa e fallback para base local.
+ *
+ * Fluxo:
+ * 1. Tenta API externa configurada via NEXT_PUBLIC_PLATE_API_PROVIDER
+ * 2. Se falhar ou não encontrar, usa base local de demonstração
+ *
+ * Configure em .env.local:
+ *   NEXT_PUBLIC_PLATE_API_PROVIDER=apiplacas|denatran|placasapp|consultarplaca|keplaca
+ *   NEXT_PUBLIC_PLATE_API_KEY=sua_chave
  */
+
+import { lookupVehicleByPlateRemote, remoteToFormValues, normalizePlate as normalizePlateRemote } from "@/lib/plate-api";
+
 export interface PlateVehicle {
   brand: string;
   model: string;
@@ -10,6 +20,11 @@ export interface PlateVehicle {
   version: string;
   fuel: string;
   color: string;
+}
+
+export function isValidPlate(value: string): boolean {
+  const plate = normalizePlateRemote(value);
+  return plate.length === 7 && /^[A-Z]{3}[0-9A-Z][0-9]{2}$/.test(plate);
 }
 
 const knownPlates: Record<string, PlateVehicle> = {
@@ -43,11 +58,32 @@ const knownPlates: Record<string, PlateVehicle> = {
 };
 
 export function normalizePlate(value: string): string {
-  return value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 7);
+  return normalizePlateRemote(value);
 }
 
-export function lookupVehicleByPlate(value: string): PlateVehicle | null {
+/**
+ * Consulta veículo por placa: tenta API externa primeiro, fallback para base local.
+ */
+export async function lookupVehicleByPlate(value: string): Promise<PlateVehicle | null> {
   const plate = normalizePlate(value);
   if (plate.length !== 7) return null;
+
+  // 1. Tenta API externa se configurada
+  const provider = (process.env.NEXT_PUBLIC_PLATE_API_PROVIDER as
+    | "denatran"
+    | "apiplacas"
+    | "placasapp"
+    | "consultarplaca"
+    | "keplaca"
+    | undefined) || "apiplacas";
+
+  if (process.env.NEXT_PUBLIC_PLATE_API_KEY || provider !== "apiplacas") {
+    const remote = await lookupVehicleByPlateRemote(plate, provider);
+    if (remote) {
+      return remoteToFormValues(remote) as unknown as PlateVehicle;
+    }
+  }
+
+  // 2. Fallback para base local de demonstração
   return knownPlates[plate] ?? null;
 }

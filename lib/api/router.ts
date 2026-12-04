@@ -55,6 +55,24 @@ type Row = Record<string, any>;
 
 const idSchema = z.string().uuid("Identificador inválido.");
 
+/** Auditoria das mutações de equipe. Nunca registrar senha, token ou link. */
+async function auditTeamAction(
+  ctx: AuthContext,
+  action: string,
+  memberId: string,
+  fields: string[] = [],
+) {
+  const admin = getSupabaseAdmin();
+  await admin.from("audit_logs").insert({
+    org_id: ctx.orgId,
+    actor_id: ctx.user.id,
+    entity: "organization_members",
+    entity_id: memberId,
+    action,
+    metadata: { fields },
+  });
+}
+
 const budgetBodySchema = z.object({
   clientId: z.string().uuid("Selecione o cliente."),
   vehicleId: z.string().uuid("Selecione o veículo."),
@@ -1178,6 +1196,7 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
   }
 
   if (rest.length === 2 && rest[1] === "password" && request.method === "POST") {
+    rateLimit(clientKey(request, "team-reset-password"), 8, 60_000);
     const id = idSchema.parse(rest[0]);
     const { data: foundMember } = await ctx.supabase
       .from("organization_members")
@@ -1193,21 +1212,27 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
       password: temporaryPassword,
     });
     if (error) throw new HttpError(409, "Não foi possível redefinir a senha.");
-    await ctx.supabase
+    // A senha é global; exigir troca em todos os vínculos ativos do usuário.
+    await admin
       .from("organization_members")
       .update({ must_change_password: true })
-      .eq("id", id)
-      .eq("org_id", ctx.orgId);
+      .eq("user_id", member.user_id)
+      .eq("active", true);
+    await auditTeamAction(ctx, "member.password_reset", id);
     return ok({ temporaryPassword });
   }
 
   if (rest.length === 1 && request.method === "PATCH") {
+    rateLimit(clientKey(request, "team-update"), 30, 60_000);
     const id = idSchema.parse(rest[0]);
     const input = await parseBody(request, z.object({
+      name: z.string().min(2, "Informe o nome do membro.").optional(),
+      email: z.string().email("Informe um e-mail válido.").optional(),
       role: roleSchema.optional(),
       active: z.boolean().optional(),
       moduleAccess: z.record(z.boolean()).optional(),
     }));
+    const changedFields: string[] = [];
     const { data: foundMember } = await ctx.supabase
       .from("organization_members")
       .select("id, org_id, user_id, role, active")
@@ -1221,27 +1246,73 @@ async function handleTeamRoutes(ctx: AuthContext, request: Request, rest: string
     if (member.role === "owner" && (input.role || input.active === false)) {
       throw new HttpError(400, "O dono da oficina mantém o acesso de administrador.");
     }
+    const admin = getSupabaseAdmin();
+    if (input.name !== undefined || input.email !== undefined) {
+      const profileUpdate: Row = {};
+      if (input.name !== undefined) {
+        profileUpdate.full_name = input.name.trim();
+        changedFields.push("name");
+      }
+      if (input.email !== undefined) {
+        profileUpdate.email = input.email.trim().toLowerCase();
+      }
+      // Nome e e-mail de outro usuário exigem service role: a policy de profiles é "self".
+      const { error: profileError } = await admin
+        .from("profiles")
+        .update(profileUpdate)
+        .eq("id", member.user_id);
+      if (profileError) throw new HttpError(500, profileError.message);
+      if (input.email !== undefined) {
+        // E-mail canônico fica no Auth; atualização direta com e-mail confirmado.
+        const { error: emailError } = await admin.auth.admin.updateUserById(member.user_id, {
+          email: input.email.trim().toLowerCase(),
+          email_confirm: true,
+          ...(input.name !== undefined ? { user_metadata: { full_name: input.name.trim() } } : {}),
+        });
+        if (emailError) throw new HttpError(409, "Este e-mail já possui uma conta ou não pôde ser salvo.");
+        changedFields.push("email");
+      } else if (input.name !== undefined) {
+        const { error: metadataError } = await admin.auth.admin.updateUserById(member.user_id, {
+          user_metadata: { full_name: input.name.trim() },
+        });
+        if (metadataError) throw new HttpError(500, "Não foi possível salvar o nome no Auth.");
+      }
+    }
     const update: Row = {};
-    if (input.role) update.role = toDbRole(input.role);
-    if (input.active !== undefined) update.active = input.active;
+    if (input.role) {
+      update.role = toDbRole(input.role);
+      changedFields.push("role");
+    }
+    if (input.active !== undefined) {
+      update.active = input.active;
+      changedFields.push("active");
+    }
     if (input.moduleAccess !== undefined) {
       const effectiveRole = input.role ? fromDbRole(update.role as string) : fromDbRole(member.role);
       update.module_access = resolveModuleAccess(effectiveRole, input.moduleAccess);
+      changedFields.push("moduleAccess");
     }
-    const { data: updated } = await ctx.supabase
+    if (Object.keys(update).length > 0) {
+      const { error: updateError } = await ctx.supabase
+        .from("organization_members")
+        .update(update)
+        .eq("id", id)
+        .eq("org_id", ctx.orgId);
+      if (updateError) throw new HttpError(500, updateError.message);
+    }
+    const { data: updatedRow } = await ctx.supabase
       .from("organization_members")
-      .update(update)
-      .eq("id", id)
+      .select("id, org_id, user_id, role, active, module_access, must_change_password")
       .eq("org_id", ctx.orgId)
-      .select("id, org_id, user_id, role, active, module_access, must_change_password, profiles(full_name, email)")
+      .eq("id", id)
       .single();
-    const updatedRow = assertFound(updated);
-    const admin = getSupabaseAdmin();
+    const row = assertFound(updatedRow);
     const { data: profiles } = await admin
       .from("profiles")
       .select("id, full_name, email")
-      .eq("id", updatedRow.user_id);
-    return ok(teamDto([updatedRow], (profiles ?? []) as Row[])[0]);
+      .eq("id", member.user_id);
+    await auditTeamAction(ctx, "member.updated", id, changedFields);
+    return ok(teamDto([row], (profiles ?? []) as Row[])[0]);
   }
 
   throw new HttpError(405, "Método não permitido.");
