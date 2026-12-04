@@ -137,6 +137,119 @@
   background-color: var(--color-danger-hover, #dc2626);
 }
 
+/* Dark mode + Gold theme utilities */
+@utility bg-dark {
+  background-color: var(--color-dark);
+}
+
+@utility text-dark {
+  color: var(--color-dark-text);
+}
+
+@utility text-gold {
+  color: var(--color-gold);
+}
+
+@utility bg-gold {
+  background-color: var(--color-gold);
+}
+
+@utility bg-gold-hover {
+  background-color: var(--color-gold-hover);
+}
+
+@utility bg-gold\/10 {
+  background-color: color-mix(in srgb, var(--color-gold) 10%, transparent);
+}
+
+@utility bg-gold\/20 {
+  background-color: color-mix(in srgb, var(--color-gold) 20%, transparent);
+}
+
+@utility bg-surface\/50 {
+  background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+@utility border-gold\/20 {
+  border-color: color-mix(in srgb, var(--color-gold) 20%, transparent);
+}
+
+@utility border-surface\/20 {
+  border-color: color-mix(in srgb, var(--color-surface) 20%, transparent);
+}
+
+@utility border-surface\/30 {
+  border-color: color-mix(in srgb, var(--color-surface) 30%, transparent);
+}
+
+@utility shadow-gold\/25 {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-gold) 25%, transparent);
+}
+
+@utility shadow-gold\/30 {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-gold) 30%, transparent);
+}
+
+@utility shadow-gold\/40 {
+  box-shadow: 0 0 25px color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+
+@utility hover\:bg-surface\/50:hover {
+  background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+@utility hover\:border-gold\/50:hover {
+  border-color: color-mix(in srgb, var(--color-gold) 50%, transparent);
+}
+
+@utility hover\:bg-surface\/80:hover {
+  background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+}
+
+@utility hover\:text-gold:hover {
+  color: var(--color-gold);
+}
+
+@utility hover\:shadow-gold\/40:hover {
+  box-shadow: 0 0 25px color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+
+@utility backdrop-blur-sm {
+  backdrop-filter: blur(4px);
+}
+
+@utility blur-3xl {
+  filter: blur(64px);
+}
+
+@utility blur-\[64px\] {
+  filter: blur(64px);
+}
+
+@utility blur-\[120px\] {
+  filter: blur(120px);
+}
+
+@utility antialiased {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark mode tokens override */
+[data-theme="dark"] {
+  --color-dark: #020617;
+  --color-dark-text: #f8fafc;
+  --color-gold: #fbbf24;
+  --color-gold-hover: #f59e0b;
+}
+
+[data-theme="light"] {
+  --color-dark: #0f172a;
+  --color-dark-text: #0f172a;
+  --color-gold: #d97706;
+  --color-gold-hover: #b45309;
+}
+
 /* Dark mode tokens */
 [data-theme="dark"] {
   --color-bg: #020617;
