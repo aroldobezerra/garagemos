@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowRight,
   Users,
@@ -67,6 +68,19 @@ function CtaButton({ children, href, secondary = false, className }: { children:
    ============================================================ */
 
 function Header() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const closeMenu = () => setIsMenuOpen(false);
+
+  const navLinks = [
+    { href: "#recursos", label: "Recursos" },
+    { href: "#solucao", label: "Solução" },
+    { href: "#jornada", label: "Jornada" },
+    { href: "#modulos", label: "Módulos" },
+    { href: "#precos", label: "Preços" },
+    { href: "#ajuda", label: "Ajuda" },
+  ];
+
   return (
     <>
       <nav
@@ -81,28 +95,22 @@ function Header() {
               <span className="text-xl font-bold text-white tracking-tight">G{PRODUCT_NAME.slice(1)}</span>
             </Link>
 
+            {/* Desktop navigation */}
             <div className="hidden md:flex items-center gap-6 text-sm font-medium text-[#94a3b8]">
-              <Link href="#recursos" className="hover:text-amber-500 transition-colors">
-                Recursos
-              </Link>
-              <Link href="#solucao" className="hover:text-amber-500 transition-colors">
-                Solução
-              </Link>
-              <Link href="#jornada" className="hover:text-amber-500 transition-colors">
-                Jornada
-              </Link>
-              <Link href="#modulos" className="hover:text-amber-500 transition-colors">
-                Módulos
-              </Link>
-              <Link href="#precos" className="hover:text-amber-500 transition-colors">
-                Preços
-              </Link>
-              <Link href="#ajuda" className="hover:text-amber-500 transition-colors">
-                Ajuda
-              </Link>
+              {navLinks.map((link) => (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="hover:text-amber-500 transition-colors"
+                  onClick={closeMenu}
+                >
+                  {link.label}
+                </Link>
+              ))}
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4">
+            {/* Desktop buttons */}
+            <div className="hidden sm:flex items-center gap-3 sm:gap-4">
               <Link
                 href="/entrar"
                 className="text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
@@ -117,7 +125,62 @@ function Header() {
               </CtaButton>
             </div>
 
-            <button className="md:hidden ml-3 text-white">
+            {/* Mobile menu button */}
+            <button
+              className="md:hidden p-2 text-white"
+              onClick={() => setIsMenuOpen((prev: boolean) => !prev)}
+              aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={isMenuOpen}
+            >
+              {isMenuOpen ? (
+                <svg
+                  className="w-6 h-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              ) : (
+                <svg
+                  className="w-6 h-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Mobile drawer */}
+      {isMenuOpen && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm flex flex-col"
+          onClick={closeMenu}
+          aria-hidden="true"
+        >
+          <div className="absolute top-4 right-4 z-10">
+            <button
+              onClick={closeMenu}
+              className="p-2 text-white hover:text-amber-500 transition-colors"
+              aria-label="Fechar menu"
+            >
               <svg
                 className="w-6 h-6"
                 fill="none"
@@ -125,12 +188,60 @@ function Header() {
                 stroke="currentColor"
                 aria-hidden="true"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
           </div>
+
+          <div className="flex-1 pt-24 px-6 space-y-8 overflow-y-auto">
+            <div className="text-center">
+              <Link
+                href="/"
+                className="flex items-center justify-center gap-2 mb-6"
+                onClick={closeMenu}
+              >
+                <span className="text-xl font-bold text-white tracking-tight">
+                  G{PRODUCT_NAME.slice(1)}
+                </span>
+              </Link>
+            </div>
+
+            <nav className="space-y-4">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  onClick={closeMenu}
+                  className="block px-4 py-3 text-lg font-medium text-white hover:text-amber-500 transition-colors rounded-lg hover:bg-white/5"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="pt-8 flex flex-col items-center gap-4 border-t border-white/10">
+              <Link
+                href="/entrar"
+                className="text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                onClick={closeMenu}
+              >
+                Entrar
+              </Link>
+              <CtaButton
+                href="/comecar"
+                className="px-6 py-3 text-base"
+              >
+                Criar minha oficina
+              </CtaButton>
+            </div>
+          </div>
         </div>
-      </nav>
+      )}
     </>
   );
 }
