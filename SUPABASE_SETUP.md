@@ -54,10 +54,15 @@ Este guia o levará passo a passo para configurar o Supabase e sincronizar dados
    - `0009_fix_access_token_hook_and_rls.sql`
    - `0010_suppliers_fields.sql`
    - `0011_team_admin_hardening.sql`
+   - `0012_platform_admin_hardening.sql`
 
 > **Dica:** Você pode concatenar todos os arquivos em um único bloco e executar de uma vez.
 
 > ⚠️ A `0011_team_admin_hardening.sql` restringe a escrita em `organization_members` somente ao dono da oficina e cria a função `is_org_owner`. Depois de aplicá-la, confirme que o dono consegue criar/editar membros e que um membro comum não consegue promover a si mesmo nem limpar a obrigatoriedade de troca de senha.
+
+> ⚠️ A `0012_platform_admin_hardening.sql` cria `platform_audit_logs` e restringe grants de `UPDATE` em `profiles`. Confirme que a edição de nome/e-mail pela equipe continua funcionando (ela usa service role).
+
+> ⚠️ Para usar o painel da plataforma, configure `PLATFORM_ADMIN_EMAILS` com os e-mails dos administradores, separados por vírgula, no `.env` local e nas Environment Variables da Vercel. Sem isso, o painel fica inacessível (o build avisa em produção).
 
 ---
 

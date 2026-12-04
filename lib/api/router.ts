@@ -1621,10 +1621,29 @@ async function requirePlatformAdmin() {
   const supabase = await getSupabaseServer();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new HttpError(401, "Entre na sua conta para continuar.");
+  if (!data.user.email_confirmed_at) {
+    throw new HttpError(403, "Confirme seu e-mail para acessar a plataforma.");
+  }
   if (!isPlatformAdminEmail(data.user.email)) {
     throw new HttpError(403, "Acesso exclusivo dos administradores da plataforma.");
   }
   return data.user;
+}
+
+/** Auditoria das acoes da plataforma. Nunca registrar segredos. */
+async function auditPlatformAction(
+  actorId: string,
+  action: string,
+  targetOrgId?: string,
+  metadata: Row = {},
+) {
+  const admin = getSupabaseAdmin();
+  await admin.from("platform_audit_logs").insert({
+    actor_id: actorId,
+    action,
+    target_org_id: targetOrgId ?? null,
+    metadata,
+  });
 }
 
 function organizationSlug(name: string): string {
@@ -1640,7 +1659,8 @@ function organizationSlug(name: string): string {
 
 /** Rotas da plataforma usam service_role: RLS de organizations é por oficina. */
 async function handleOrganizations(request: Request, rest: string[]) {
-  await requirePlatformAdmin();
+  const actor = await requirePlatformAdmin();
+  if (request.method !== "GET") rateLimit(clientKey(request, "platform-organizations"), 30, 60_000);
   const admin = getSupabaseAdmin();
 
   if (rest.length === 0) {
@@ -1683,6 +1703,7 @@ async function handleOrganizations(request: Request, rest: string[]) {
         .select()
         .single();
       if (error || !data) throw new HttpError(400, error?.message ?? "Não foi possível criar a oficina.");
+      await auditPlatformAction(actor.id, "platform.organization_created", data.id, { name: data.name });
       return ok(toOrganization(data), 201);
     }
   }
@@ -1699,7 +1720,9 @@ async function handleOrganizations(request: Request, rest: string[]) {
       .select()
       .maybeSingle();
     if (error) throw new HttpError(400, error.message);
-    return ok(toOrganization(assertFound(data, "Organização não encontrada.")));
+    const org = assertFound(data, "Organização não encontrada.");
+    await auditPlatformAction(actor.id, "platform.organization_status", id, { status: input.status });
+    return ok(toOrganization(org));
   }
 
   if (rest.length === 2 && rest[1] === "plan" && request.method === "PATCH") {
@@ -1720,13 +1743,18 @@ async function handleOrganizations(request: Request, rest: string[]) {
       .select()
       .maybeSingle();
     if (error) throw new HttpError(400, error.message);
-    return ok(toOrganization(assertFound(data, "Organização não encontrada.")));
+    const org = assertFound(data, "Organização não encontrada.");
+    await auditPlatformAction(actor.id, "platform.organization_plan", id, { plan: input.plan, planStatus: input.planStatus });
+    return ok(toOrganization(org));
   }
 
   if (rest.length === 1 && request.method === "DELETE") {
     const id = idSchema.parse(rest[0]);
+    const { data: target } = await admin.from("organizations").select("id, name").eq("id", id).maybeSingle();
+    const org = assertFound(target, "Organização não encontrada.");
     const { error } = await admin.from("organizations").delete().eq("id", id);
     if (error) throw new HttpError(400, error.message);
+    await auditPlatformAction(actor.id, "platform.organization_deleted", id, { name: org.name });
     return noContent();
   }
 

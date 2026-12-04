@@ -79,6 +79,8 @@ export default function PlatformAdminPage() {
   const [messageTone, setMessageTone] = useState<"success" | "danger">("success");
   const [openModal, setOpenModal] = useState(false);
   const [editingOrg, setEditingOrg] = useState<Organization | null>(null);
+  const [deletingOrg, setDeletingOrg] = useState<Organization | null>(null);
+  const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const form = useForm<OrgValues>({
     resolver: zodResolver(orgSchema),
     defaultValues: defaults,
@@ -162,13 +164,26 @@ export default function PlatformAdminPage() {
     }
   }
 
-  async function deleteOrg(org: Organization) {
-    if (!window.confirm(`Confirmar exclusão da organização "${org.name}"?`)) return;
+  function openDelete(org: Organization) {
+    setDeletingOrg(org);
+    setDeleteConfirmName("");
+    setMessage("");
+  }
+
+  async function deleteOrg() {
+    const org = deletingOrg;
+    if (!org) return;
+    if (deleteConfirmName.trim() !== org.name.trim()) {
+      notify("O nome digitado não confere. A exclusão foi cancelada.", "danger");
+      return;
+    }
     setActionLoading(org.id);
     setMessage("");
     try {
       await store.deleteOrganization(org.id);
       setOrgs((prev) => prev.filter((o) => o.id !== org.id));
+      setDeletingOrg(null);
+      setDeleteConfirmName("");
       notify("Organização excluída.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível excluir a organização.", "danger");
@@ -342,7 +357,7 @@ export default function PlatformAdminPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => deleteOrg(org)}
+                          onClick={() => openDelete(org)}
                           disabled={actionLoading === org.id}
                           aria-label="Excluir organização"
                         >
@@ -454,6 +469,45 @@ export default function PlatformAdminPage() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deletingOrg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+            className="max-w-md w-full rounded-lg bg-surface shadow-pop border border-card-border p-6"
+          >
+            <div className="grid gap-2">
+              <h2 id="delete-dialog-title" className="text-lg font-bold text-text">Excluir oficina</h2>
+              <p className="text-sm text-text-muted">
+                A exclusão é <strong>definitiva</strong> e apaga oficina, equipe e dados. Para suspender temporariamente, use o botão de pausa na lista.
+              </p>
+              <p className="text-sm text-text">
+                Digite <strong className="font-mono">{deletingOrg.name}</strong> para confirmar:
+              </p>
+            </div>
+            <div className="mt-4 grid gap-4">
+              <InputField
+                label="Nome da oficina"
+                value={deleteConfirmName}
+                onChange={(event) => setDeleteConfirmName(event.target.value)}
+                autoComplete="off"
+              />
+              <div className="flex gap-3">
+                <Button variant="secondary" onClick={() => setDeletingOrg(null)}>Cancelar</Button>
+                <Button
+                  variant="primary"
+                  loading={actionLoading === deletingOrg.id}
+                  onClick={() => void deleteOrg()}
+                >
+                  Excluir definitivamente
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
