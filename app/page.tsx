@@ -44,7 +44,7 @@ const SHADOW_GOLD_25 = "shadow-[0_0_20px_color-mix(in_srgb,_#f59e0b_25%_,transpa
    HELPERS
    ============================================================ */
 
-function CtaButton({ children, href, secondary = false }: { children: React.ReactNode; href: string; secondary?: boolean }) {
+function CtaButton({ children, href, secondary = false, className }: { children: React.ReactNode; href: string; secondary?: boolean; className?: string }) {
   return (
     <Link
       href={href}
@@ -53,6 +53,7 @@ function CtaButton({ children, href, secondary = false }: { children: React.Reac
         secondary
           ? `${BORDER_WHITE_5} text-white hover:bg-[#ffffff]/5 px-8 py-4 text-lg backdrop-blur-sm`
           : `${BG_GOLD} ${DARK_TEXT_ON_GOLD} ${BG_GOLD_HOVER} px-8 py-4 text-lg shadow-lg ${SHADOW_GOLD_25} hover:shadow-[0_0_25px_color-mix(in_srgb,_#f59e0b_40%_,transparent)]`,
+        className,
       )}
     >
       {children}
@@ -101,17 +102,22 @@ function Header() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
               <Link
                 href="/entrar"
-                className="text-sm font-medium text-slate-300 hover:text-white transition-colors"
+                className="text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
               >
                 Entrar
               </Link>
-              <CtaButton href="/comecar">Criar minha oficina</CtaButton>
+              <CtaButton
+                href="/comecar"
+                className="px-4 py-2.5 text-sm sm:px-6 sm:py-4 sm:text-base"
+              >
+                Criar minha oficina
+              </CtaButton>
             </div>
 
-            <button className="md:hidden text-white">
+            <button className="md:hidden ml-3 text-white">
               <svg
                 className="w-6 h-6"
                 fill="none"
@@ -208,15 +214,15 @@ function Hero() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-300">Mão de obra</span>
-                  <span className="text-white font-medium">280 reais</span>
+                  <span className="text-white font-medium">R$ 280,00</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-300">Peças</span>
-                  <span className="text-white font-medium">450 reais</span>
+                  <span className="text-white font-medium">R$ 450,00</span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#ffffff]/10">
                   <span className="text-sm font-semibold text-white">Total</span>
-                  <span className="text-sm font-bold text-amber-500">730 reais</span>
+                  <span className="text-sm font-bold text-amber-500">R$ 730,00</span>
                 </div>
               </div>
 
@@ -347,10 +353,10 @@ function Journey() {
         </div>
 
         <div className="relative max-w-5xl mx-auto">
-          {/* Connector line */}
+          {/* Connector line (desktop only) */}
           <div className="hidden md:block absolute left-1/2 top-8 bottom-8 w-[1px] bg-[#ffffff]/10 -ml-[0.5px]" />
 
-          <div className="grid md:grid-cols-5 gap-6 relative z-10">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6 relative z-10">
             {steps.map((step, i) => {
               const isLast = i === steps.length - 1;
               return (
