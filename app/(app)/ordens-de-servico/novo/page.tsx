@@ -8,7 +8,9 @@ import { useData } from "@/components/data-provider";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/layout";
 import { OrderFormFields } from "@/components/order-form-fields";
+import { ClientQuickCreate } from "@/components/client-quick-create";
 import { toDateTimeLocal } from "@/lib/format";
+import { roleAllowsModule } from "@/lib/modules";
 import { emptyOrderForm, orderFormSchema, type OrderFormValues } from "@/lib/order-form";
 import type { Client, Member, SettingOption, Vehicle } from "@/lib/types";
 
@@ -16,12 +18,13 @@ const FORM_ID = "ordem-form";
 
 export default function NovaOrdemPage() {
   const router = useRouter();
-  const { store, refresh } = useData();
+  const { store, refresh, session } = useData();
   const [clients, setClients] = useState<Client[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [team, setTeam] = useState<Member[]>([]);
   const [situations, setSituations] = useState<SettingOption[]>([]);
   const [locations, setLocations] = useState<SettingOption[]>([]);
+  const [clientModalOpen, setClientModalOpen] = useState(false);
 
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(orderFormSchema),
@@ -62,6 +65,13 @@ export default function NovaOrdemPage() {
     return () => { active = false; };
   }, [store, setValue]);
 
+  function handleClientCreated(client: Client) {
+    setClients((previous) => [...previous, client]);
+    setValue("clientId", client.id, { shouldValidate: true, shouldDirty: true });
+    setClientModalOpen(false);
+    refresh();
+  }
+
   async function onSubmit(values: OrderFormValues) {
     const order = await store.createServiceOrder(values);
     refresh();
@@ -84,12 +94,21 @@ export default function NovaOrdemPage() {
           team={team}
           situations={situations}
           locations={locations}
+          canCreateClient={roleAllowsModule(session?.member.role ?? "owner", "cadastros")}
+          onCreateClient={() => setClientModalOpen(true)}
         />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => router.back()}>Voltar</Button>
           <Button type="submit" loading={form.formState.isSubmitting}>Abrir ordem</Button>
         </div>
       </form>
+
+      <ClientQuickCreate
+        open={clientModalOpen}
+        onClose={() => setClientModalOpen(false)}
+        onCreated={handleClientCreated}
+        createClient={(input) => store.createClient(input)}
+      />
     </>
   );
 }

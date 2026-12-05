@@ -13,10 +13,12 @@ interface Props {
   team: Member[];
   situations: SettingOption[];
   locations: SettingOption[];
+  canCreateClient?: boolean;
+  onCreateClient?: () => void;
 }
 
 /** Campos compartilhados entre abertura e edição de ordem de serviço. */
-export function OrderFormFields({ form, clients, vehicles, team, situations, locations }: Props) {
+export function OrderFormFields({ form, clients, vehicles, team, situations, locations, canCreateClient = false, onCreateClient }: Props) {
   const { formState, setValue, watch } = form;
   const { errors } = formState;
   const clientId = watch("clientId");
@@ -57,6 +59,10 @@ export function OrderFormFields({ form, clients, vehicles, team, situations, loc
           onBlur={() => form.trigger("clientId")}
           placeholder="Busque ou selecione o cliente"
           required
+          leadingAction={canCreateClient && onCreateClient ? { label: "Cadastro de cliente", onSelect: onCreateClient } : undefined}
+          searchMode
+          minSearchChars={2}
+          maxResults={6}
         />
 
         <Combobox
