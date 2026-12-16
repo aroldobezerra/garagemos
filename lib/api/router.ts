@@ -32,6 +32,8 @@ import {
   toPartRequest,
   toPayment,
   toPhoto,
+  toPurchaseOrder,
+  toPurchaseOrderItem,
   toSale,
   toSend,
   toServiceOrder,
@@ -455,6 +457,153 @@ async function handleNPS(ctx: AuthContext, request: Request, rest: string[]) {
       return ok(toNPS(data), 201);
     }
   }
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function handlePurchaseOrders(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const query = parseQuery(request, z.object({ q: z.string().optional() }));
+      let builder = ctx.supabase
+        .from("purchase_orders")
+        .select("*")
+        .eq("org_id", ctx.orgId);
+      if (query.q) {
+        const pattern = `%${query.q}%`;
+        builder = builder.or(`number.ilike.${pattern},description.ilike.${pattern}`);
+      }
+      const { data } = await builder.order("created_at", { ascending: false }).limit(200);
+      return ok((data ?? []).map(toPurchaseOrder));
+    }
+    if (request.method === "POST") {
+      const input = await parseBody(request, z.object({
+        supplierId: z.string().uuid(),
+        description: z.string().min(1),
+        expectedAt: z.string().optional(),
+        notes: z.string().optional(),
+      }));
+      const { data: supplier } = await ctx.supabase
+        .from("suppliers")
+        .select("id")
+        .eq("org_id", ctx.orgId)
+        .eq("id", input.supplierId)
+        .maybeSingle();
+      if (!supplier) throw new HttpError(404, "Fornecedor não encontrado.");
+      const { data, error } = await ctx.supabase
+        .from("purchase_orders")
+        .insert({
+          org_id: ctx.orgId,
+          supplier_id: input.supplierId,
+          description: input.description,
+          expected_at: input.expectedAt ?? null,
+          notes: input.notes ?? null,
+          status: "open",
+        })
+        .select()
+        .single();
+      if (error || !data) throw new HttpError(409, "Não foi possível criar o pedido de compra.");
+      return ok(toPurchaseOrder(data), 201);
+    }
+  }
+
+  if (rest.length === 1) {
+    const id = idSchema.parse(rest[0]);
+    if (request.method === "GET") {
+      const { data } = await ctx.supabase
+        .from("purchase_orders")
+        .select("*")
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .maybeSingle();
+      return ok(data ? toPurchaseOrder(data) : null);
+    }
+    if (request.method === "PATCH" && rest[0] === "status") {
+      const input = await parseBody(request, z.object({
+        status: z.enum(["open", "received", "cancelled"]),
+      }));
+      const { data, error } = await ctx.supabase
+        .from("purchase_orders")
+        .update({ status: input.status })
+        .eq("org_id", ctx.orgId)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+      if (error || !data) throw new HttpError(409, "Não foi possível atualizar o status.");
+      return ok(toPurchaseOrder(data));
+    }
+  }
+
+  if (rest.length === 1 && rest[0] !== "status") {
+    const purchaseOrderId = idSchema.parse(rest[0]);
+    if (rest.length === 1 && request.method === "GET") {
+      // /purchase-orders/:id/items
+      if (request.method === "GET") {
+        const { data } = await ctx.supabase
+          .from("purchase_order_items")
+          .select("*")
+          .eq("org_id", ctx.orgId)
+          .eq("purchase_order_id", purchaseOrderId)
+          .order("created_at");
+        return ok((data ?? []).map(toPurchaseOrderItem));
+      }
+    }
+    if (request.method === "POST") {
+      // /purchase-orders/:id/items
+      const input = await parseBody(request, z.object({
+        catalogItemId: z.string().uuid().optional(),
+        description: z.string().min(1),
+        quantity: z.number().int().positive(),
+        unitPriceCents: z.number().int().nonnegative(),
+        totalCents: z.number().int().nonnegative(),
+        receivedQuantity: z.number().int().nonnegative().default(0),
+      }));
+      const { data: po } = await ctx.supabase
+        .from("purchase_orders")
+        .select("id")
+        .eq("org_id", ctx.orgId)
+        .eq("id", purchaseOrderId)
+        .maybeSingle();
+      if (!po) throw new HttpError(404, "Pedido de compra não encontrado.");
+      const { data, error } = await ctx.supabase
+        .from("purchase_order_items")
+        .insert({
+          org_id: ctx.orgId,
+          purchase_order_id: purchaseOrderId,
+          catalog_item_id: input.catalogItemId ?? null,
+          description: input.description,
+          quantity: input.quantity,
+          unit_price_cents: input.unitPriceCents,
+          total_cents: input.totalCents,
+          received_quantity: input.receivedQuantity,
+        })
+        .select()
+        .single();
+      if (error || !data) throw new HttpError(409, "Não foi possível adicionar o item.");
+      // Atualizar total do pedido
+      await ctx.supabase.rpc("recalc_purchase_order_total", { po_id: purchaseOrderId });
+      return ok(toPurchaseOrderItem(data), 201);
+    }
+  }
+
+  if (rest.length === 2 && rest[1] === "receive" && request.method === "POST") {
+    // /purchase-orders/items/:itemId/receive
+    const itemId = idSchema.parse(rest[0]);
+    const input = await parseBody(request, z.object({
+      receivedQuantity: z.number().int().positive(),
+    }));
+    const { data, error } = await ctx.supabase
+      .from("purchase_order_items")
+      .update({ received_quantity: input.receivedQuantity })
+      .eq("org_id", ctx.orgId)
+      .eq("id", itemId)
+      .select()
+      .maybeSingle();
+    if (error || !data) throw new HttpError(409, "Não foi possível receber o item.");
+    // Atualizar total do pedido
+    await ctx.supabase.rpc("recalc_purchase_order_total", { po_id: data.purchase_order_id });
+    return ok(toPurchaseOrderItem(data));
+  }
+
   throw new HttpError(405, "Método não permitido.");
 }
 
@@ -1847,6 +1996,7 @@ function requireResourceModule(ctx: AuthContext, resource: string, rest: string[
     case "vehicles":
     case "suppliers":
     case "nps":
+    case "purchase-orders":
       return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
     case "catalog":
       return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
@@ -1935,6 +2085,9 @@ async function dispatch(request: Request, segments: string[]) {
         break;
       case "nps":
         response = await handleNPS(ctx, request, rest);
+        break;
+      case "purchase-orders":
+        response = await handlePurchaseOrders(ctx, request, rest);
         break;
       default:
         break;

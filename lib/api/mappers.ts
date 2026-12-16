@@ -19,6 +19,9 @@ import type {
   PartRequest,
   Payment,
   PlanType,
+  PurchaseOrder,
+  PurchaseOrderItem,
+  PurchaseOrderStatus,
   Sale,
   SaleItem,
   SalePayment,
@@ -729,6 +732,36 @@ export function toNPS(row: Row): NPS {
     clientId: str(row.client_id),
     score: num(row.score) as NPSScore,
     comment: row.comment ? str(row.comment) : undefined,
+    createdAt: str(row.created_at),
+  };
+}
+
+export function toPurchaseOrder(row: Row): PurchaseOrder {
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    number: str(row.number),
+    supplierId: str(row.supplier_id),
+    description: str(row.description),
+    expectedAt: row.expected_at ? str(row.expected_at) : undefined,
+    notes: row.notes ? str(row.notes) : undefined,
+    status: str(row.status) as PurchaseOrderStatus,
+    totalCents: num(row.total_cents),
+    createdAt: str(row.created_at),
+  };
+}
+
+export function toPurchaseOrderItem(row: Row): PurchaseOrderItem {
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    purchaseOrderId: str(row.purchase_order_id),
+    catalogItemId: row.catalog_item_id ? str(row.catalog_item_id) : undefined,
+    description: str(row.description),
+    quantity: num(row.quantity),
+    unitPriceCents: num(row.unit_price_cents),
+    totalCents: num(row.total_cents),
+    receivedQuantity: num(row.received_quantity),
     createdAt: str(row.created_at),
   };
 }
