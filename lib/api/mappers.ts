@@ -92,6 +92,7 @@ export function toOrganization(row: Row): Organization {
     status: str(row.status || "active") as OrganizationStatus,
     plan: str(row.plan || "starter") as PlanType,
     planStatus: str(row.plan_status || "active") as "active" | "past_due" | "canceled" | "trial",
+    trialEndsAt: row.trial_ends_at ? str(row.trial_ends_at) : undefined,
     createdAt: str(row.created_at),
   };
 }

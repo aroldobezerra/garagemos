@@ -282,6 +282,7 @@ export class FakeDataStore implements DataStore {
 
   async onboarding(input: OnboardingInput): Promise<Session> {
     const state = this.read();
+    const trialEndsAt = new Date(Date.now() + 14 * 86400000).toISOString();
     const org: Organization = {
       id: newId("org"),
       name: input.name,
@@ -294,6 +295,7 @@ export class FakeDataStore implements DataStore {
       status: "active",
       plan: "starter",
       planStatus: "trial",
+      trialEndsAt,
       createdAt: new Date().toISOString(),
     };
     const member: Member = {
@@ -480,6 +482,9 @@ export class FakeDataStore implements DataStore {
     const state = this.read();
     if (!input.name.trim()) throw new Error("Informe o nome da oficina.");
     const orgId = newId("org");
+    const trialEndsAt = input.planStatus === "trial" 
+      ? new Date(Date.now() + 14 * 86400000).toISOString() 
+      : undefined;
     const org: Organization = {
       id: orgId,
       name: input.name.trim(),
@@ -492,6 +497,7 @@ export class FakeDataStore implements DataStore {
       status: input.planStatus === "trial" ? "trial" : "active",
       plan: input.plan ?? "starter",
       planStatus: input.planStatus ?? "active",
+      trialEndsAt,
       createdAt: new Date().toISOString(),
     };
     state.orgs = state.orgs ?? [];
@@ -532,9 +538,16 @@ export class FakeDataStore implements DataStore {
     if (!org) throw new Error("Organização não encontrada.");
     org.plan = plan;
     org.planStatus = planStatus;
-    if (planStatus === "trial") org.status = "trial";
-    else if (planStatus === "canceled") org.status = "suspended";
-    else org.status = "active";
+    if (planStatus === "trial") {
+      org.status = "trial";
+      org.trialEndsAt = new Date(Date.now() + 14 * 86400000).toISOString();
+    } else if (planStatus === "canceled") {
+      org.status = "suspended";
+      org.trialEndsAt = undefined;
+    } else {
+      org.status = "active";
+      org.trialEndsAt = undefined;
+    }
     this.write(state);
     return org;
   }

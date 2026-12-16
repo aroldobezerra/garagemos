@@ -19,6 +19,7 @@ export interface Organization {
   status: OrganizationStatus;
   plan: PlanType;
   planStatus: "active" | "past_due" | "canceled" | "trial";
+  trialEndsAt?: string; // ISO date quando o trial termina
   createdAt: string;
 }
 

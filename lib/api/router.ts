@@ -1755,9 +1755,17 @@ async function handleOrganizations(request: Request, rest: string[]) {
       : input.planStatus === "canceled"
         ? "suspended"
         : "active";
+    const trialEndsAt = input.planStatus === "trial"
+      ? new Date(Date.now() + 14 * 86400000).toISOString()
+      : null;
     const { data, error } = await admin
       .from("organizations")
-      .update({ plan: input.plan, plan_status: input.planStatus, status })
+      .update({ 
+        plan: input.plan, 
+        plan_status: input.planStatus, 
+        status,
+        trial_ends_at: trialEndsAt,
+      })
       .eq("id", id)
       .select()
       .maybeSingle();

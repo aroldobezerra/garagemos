@@ -34,6 +34,7 @@ import { cn, initials } from "@/lib/format";
 import { canAccessModule, moduleForPath, type ModuleId } from "@/lib/modules";
 import { roleLabel } from "@/lib/roles";
 import { SCREENS } from "@/lib/screens";
+import { TrialBanner } from "./TrialBanner";
 
 type NavItem = {
   id: string;
@@ -362,6 +363,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="conteudo" className="pb-12 pt-[60px] lg:pl-[calc(var(--layout-sidebar)_+_var(--space-8))] min-w-0">
         <ErrorBoundary>
           <div className="mx-auto w-full max-w-[calc(var(--layout-content-max))] py-6 px-4 sm:px-6 lg:px-8 min-w-0">
+            {session.org.planStatus === "trial" && session.org.trialEndsAt && (
+              <TrialBanner trialEndsAt={session.org.trialEndsAt} plan={session.org.plan} />
+            )}
             {children}
           </div>
         </ErrorBoundary>
