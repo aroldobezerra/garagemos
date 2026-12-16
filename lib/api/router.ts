@@ -27,6 +27,7 @@ import {
   toCatalogItem,
   toChecklistAnswer,
   toClient,
+  toNPS,
   toOption,
   toPartRequest,
   toPayment,
@@ -412,6 +413,48 @@ async function handleSuppliers(ctx: AuthContext, request: Request, rest: string[
     return ok(toSupplier(data));
   }
 
+  throw new HttpError(405, "Método não permitido.");
+}
+
+async function handleNPS(ctx: AuthContext, request: Request, rest: string[]) {
+  if (rest.length === 0) {
+    if (request.method === "GET") {
+      const { data, error } = await ctx.supabase
+        .from("nps")
+        .select("*")
+        .eq("org_id", ctx.orgId)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw new HttpError(500, "Não foi possível carregar avaliações NPS.");
+      return ok((data ?? []).map(toNPS));
+    }
+    if (request.method === "POST") {
+      const input = await parseBody(request, z.object({
+        clientId: z.string().uuid(),
+        score: z.number().int().min(0).max(10),
+        comment: z.string().optional(),
+      }));
+      const { data: client } = await ctx.supabase
+        .from("clients")
+        .select("id")
+        .eq("org_id", ctx.orgId)
+        .eq("id", input.clientId)
+        .maybeSingle();
+      if (!client) throw new HttpError(404, "Cliente não encontrado.");
+      const { data, error } = await ctx.supabase
+        .from("nps")
+        .insert({
+          org_id: ctx.orgId,
+          client_id: input.clientId,
+          score: input.score,
+          comment: input.comment ?? null,
+        })
+        .select()
+        .single();
+      if (error || !data) throw new HttpError(409, "Não foi possível salvar a avaliação NPS.");
+      return ok(toNPS(data), 201);
+    }
+  }
   throw new HttpError(405, "Método não permitido.");
 }
 
@@ -1803,6 +1846,7 @@ function requireResourceModule(ctx: AuthContext, resource: string, rest: string[
     case "clients":
     case "vehicles":
     case "suppliers":
+    case "nps":
       return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
     case "catalog":
       return requireModule(ctx, method === "GET" ? "catalogo" : "cadastros");
@@ -1888,6 +1932,9 @@ async function dispatch(request: Request, segments: string[]) {
         break;
       case "suppliers":
         response = await handleSuppliers(ctx, request, rest);
+        break;
+      case "nps":
+        response = await handleNPS(ctx, request, rest);
         break;
       default:
         break;

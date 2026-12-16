@@ -27,6 +27,8 @@ import type {
   SettingOption,
   Supplier,
   Vehicle,
+  NPS,
+  NPSScore,
 } from "@/lib/types";
 import { fromDbRole } from "@/lib/roles";
 
@@ -716,6 +718,17 @@ export function toSupplier(row: Row): Supplier {
     contactPerson: str(row.contact_person),
     notes: str(row.notes),
     active: bool(row.active),
+    createdAt: str(row.created_at),
+  };
+}
+
+export function toNPS(row: Row): NPS {
+  return {
+    id: str(row.id),
+    orgId: str(row.org_id),
+    clientId: str(row.client_id),
+    score: num(row.score) as NPSScore,
+    comment: row.comment ? str(row.comment) : undefined,
     createdAt: str(row.created_at),
   };
 }
