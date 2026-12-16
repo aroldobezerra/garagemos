@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac, timingSafeEqual } from "crypto";
 import { caktoWebhookSecret } from "@/lib/env";
 import { createClient } from "@supabase/supabase-js";
 
@@ -22,29 +21,20 @@ const PLAN_MAP: Record<string, "essential" | "growth"> = {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text();
-    const signature = request.headers.get("x-cakto-signature") || request.headers.get("x-cakto-signature-256");
+    const payload = JSON.parse(body);
 
-    // Verificar assinatura
+    // Verificar secret (Cakto envia no body, não no header)
     const secret = caktoWebhookSecret();
     if (!secret) {
       console.error("CAKTO_WEBHOOK_SECRET not configured");
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 });
     }
 
-    const expectedSignature = createHmac("sha256", secret)
-      .update(body)
-      .digest("hex");
-
-    const receivedSignature = signature?.replace("sha256=", "") || "";
-    
-    // Verificar se as assinaturas têm o mesmo comprimento antes de comparar
-    if (expectedSignature.length !== receivedSignature.length || 
-        !timingSafeEqual(Buffer.from(expectedSignature, "hex"), Buffer.from(receivedSignature, "hex"))) {
-      console.error("Invalid webhook signature", { expectedLen: expectedSignature.length, receivedLen: receivedSignature.length });
+    const receivedSecret = payload.secret;
+    if (!receivedSecret || receivedSecret !== secret) {
+      console.error("Invalid webhook secret", { received: receivedSecret?.substring(0, 8), expected: secret.substring(0, 8) });
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
-
-    const payload = JSON.parse(body);
 
     // Processar evento
     if (payload.event === "purchase_approved") {
