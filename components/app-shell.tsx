@@ -363,8 +363,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main id="conteudo" className="pb-12 pt-[60px] lg:pl-[calc(var(--layout-sidebar)_+_var(--space-8))] min-w-0">
         <ErrorBoundary>
           <div className="mx-auto w-full max-w-[calc(var(--layout-content-max))] py-6 px-4 sm:px-6 lg:px-8 min-w-0">
-            {session.org.planStatus === "trial" && session.org.trialEndsAt && (
-              <TrialBanner trialEndsAt={session.org.trialEndsAt} plan={session.org.plan} />
+            {session.org.planStatus === "trial" && (session.org.trialEndsAt || session.org.createdAt) && (
+              <TrialBanner
+                trialEndsAt={session.org.trialEndsAt ?? new Date(new Date(session.org.createdAt).getTime() + 14 * 86400000).toISOString()}
+                plan={session.org.plan}
+              />
             )}
             {children}
           </div>
