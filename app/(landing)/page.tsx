@@ -87,7 +87,7 @@ function Header() {
               <Link href="#modulos" className="hover:text-accent transition-colors">
                 Módulos
               </Link>
-              <Link href="/precos" className="hover:text-accent transition-colors">
+              <Link href="#precos" className="hover:text-accent transition-colors">
                 Preços
               </Link>
               <Link href="#ajuda" className="hover:text-accent transition-colors">
@@ -584,7 +584,7 @@ function Footer() {
             <h4 className="text-sm font-bold text-text mb-6 uppercase tracking-tighter">Empresa</h4>
             <ul className="space-y-3 text-sm text-text-muted">
               <li><Link href="#" className="hover:text-accent transition-colors">Sobre nós</Link></li>
-              <li><Link href="/precos" className="hover:text-accent transition-colors">Preços</Link></li>
+              <li><Link href="#precos" className="hover:text-accent transition-colors">Preços</Link></li>
               <li><Link href="#" className="hover:text-accent transition-colors">Blog</Link></li>
               <li><Link href="#" className="hover:text-accent transition-colors">Carreiras</Link></li>
             </ul>
