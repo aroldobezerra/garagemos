@@ -75,24 +75,12 @@ function Header() {
             </Link>
 
             <div className="hidden md:flex items-center gap-6 text-sm font-medium text-text">
-              <Link href="#recursos" className="hover:text-accent transition-colors">
-                Recursos
-              </Link>
-              <Link href="#solucao" className="hover:text-accent transition-colors">
-                Solução
-              </Link>
-              <Link href="#jornada" className="hover:text-accent transition-colors">
-                Jornada
-              </Link>
-              <Link href="#modulos" className="hover:text-accent transition-colors">
-                Módulos
-              </Link>
-              <Link href="#precos" className="hover:text-accent transition-colors">
-                Preços
-              </Link>
-              <Link href="#ajuda" className="hover:text-accent transition-colors">
-                Ajuda
-              </Link>
+              <a href="#recursos" className="hover:text-accent transition-colors">Recursos</a>
+              <a href="#solucao" className="hover:text-accent transition-colors">Solução</a>
+              <a href="#jornada" className="hover:text-accent transition-colors">Jornada</a>
+              <a href="#modulos" className="hover:text-accent transition-colors">Módulos</a>
+              <a href="#precos" className="hover:text-accent transition-colors">Preços</a>
+              <a href="#ajuda" className="hover:text-accent transition-colors">Ajuda</a>
             </div>
 
             <div className="flex items-center gap-3">
@@ -481,13 +469,13 @@ function PricingSummary() {
         </div>
 
         <div className="text-center mt-10">
-          <Link
-            href="/precos"
+          <a
+            href="#precos"
             className="inline-flex items-center gap-2 text-text-muted hover:text-accent transition-colors font-medium"
           >
-            Ver todos os planos e comparar detalhes
+            Ver detalhes completos
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </div>
     </section>
@@ -573,20 +561,20 @@ function Footer() {
           <div>
             <h4 className="text-sm font-bold text-text mb-6 uppercase tracking-tighter">Recursos</h4>
             <ul className="space-y-3 text-sm text-text-muted">
-              <li><Link href="#recursos" className="hover:text-accent transition-colors">Cadastros</Link></li>
-              <li><Link href="#solucao" className="hover:text-accent transition-colors">Orçamento</Link></li>
-              <li><Link href="#jornada" className="hover:text-accent transition-colors">Evidências</Link></li>
-              <li><Link href="#modulos" className="hover:text-accent transition-colors">Catálogo & Estoque</Link></li>
+              <li><a href="#recursos" className="hover:text-accent transition-colors">Cadastros</a></li>
+              <li><a href="#solucao" className="hover:text-accent transition-colors">Orçamento</a></li>
+              <li><a href="#jornada" className="hover:text-accent transition-colors">Evidências</a></li>
+              <li><a href="#modulos" className="hover:text-accent transition-colors">Catálogo & Estoque</a></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-sm font-bold text-text mb-6 uppercase tracking-tighter">Empresa</h4>
             <ul className="space-y-3 text-sm text-text-muted">
-              <li><Link href="#" className="hover:text-accent transition-colors">Sobre nós</Link></li>
-              <li><Link href="#precos" className="hover:text-accent transition-colors">Preços</Link></li>
-              <li><Link href="#" className="hover:text-accent transition-colors">Blog</Link></li>
-              <li><Link href="#" className="hover:text-accent transition-colors">Carreiras</Link></li>
+              <li><a href="#" className="hover:text-accent transition-colors">Sobre nós</a></li>
+              <li><a href="#precos" className="hover:text-accent transition-colors">Preços</a></li>
+              <li><a href="#" className="hover:text-accent transition-colors">Blog</a></li>
+              <li><a href="#" className="hover:text-accent transition-colors">Carreiras</a></li>
             </ul>
           </div>
 
