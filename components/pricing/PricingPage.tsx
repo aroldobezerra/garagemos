@@ -14,12 +14,12 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/format";
 
 const NAV_LINKS = [
-  { href: "#recursos", label: "Recursos" },
-  { href: "#solucao", label: "Solução" },
-  { href: "#jornada", label: "Jornada" },
-  { href: "#modulos", label: "Módulos" },
+  { href: "/#recursos", label: "Recursos" },
+  { href: "/#solucao", label: "Solução" },
+  { href: "/#jornada", label: "Jornada" },
+  { href: "/#modulos", label: "Módulos" },
   { href: "#precos", label: "Preços" },
-  { href: "#ajuda", label: "Ajuda" },
+  { href: "/#ajuda", label: "Ajuda" },
 ];
 
 function Header() {
@@ -62,7 +62,7 @@ function Header() {
 
 function Hero() {
   return (
-    <section id="precos" className="relative pt-32 pb-20 px-6 sm:pt-40 sm:pb-28 overflow-hidden">
+    <section className="relative pt-32 pb-20 px-6 sm:pt-40 sm:pb-28 overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-accent/10 rounded-full blur-[120px] pointer-events-none" aria-hidden="true" />
 

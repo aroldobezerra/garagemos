@@ -30,10 +30,10 @@ export function PricingFooter() {
           <div>
             <h4 className="text-sm font-bold text-text mb-6 uppercase tracking-tighter">Recursos</h4>
             <ul className="space-y-3 text-sm text-text-muted">
-              <li><Link href="#recursos" className="hover:text-accent transition-colors">Cadastros</Link></li>
-              <li><Link href="#solucao" className="hover:text-accent transition-colors">Orçamento</Link></li>
-              <li><Link href="#jornada" className="hover:text-accent transition-colors">Evidências</Link></li>
-              <li><Link href="#modulos" className="hover:text-accent transition-colors">Catálogo & Estoque</Link></li>
+              <li><Link href="/#recursos" className="hover:text-accent transition-colors">Cadastros</Link></li>
+              <li><Link href="/#solucao" className="hover:text-accent transition-colors">Orçamento</Link></li>
+              <li><Link href="/#jornada" className="hover:text-accent transition-colors">Evidências</Link></li>
+              <li><Link href="/#modulos" className="hover:text-accent transition-colors">Catálogo & Estoque</Link></li>
             </ul>
           </div>
 
