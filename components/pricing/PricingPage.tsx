@@ -6,7 +6,6 @@ import { PricingPeriodProvider, PricingToggle } from "./PricingToggle";
 import { PricingCards } from "./PricingCard";
 import { PricingComparisonTable } from "./PricingComparisonTable";
 import { PricingFAQ } from "./PricingFAQ";
-import { PricingTrustSignals } from "./PricingTrustSignals";
 import { PricingFooter } from "./PricingFooter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -177,22 +176,65 @@ function FAQSection() {
   );
 }
 
-function TrustSignalsSection() {
+function FoundersSection() {
   return (
-    <section className="py-16 px-6 border-t border-border/50" aria-labelledby="trust-heading">
+    <section className="py-20 px-6 border-t border-border/50" aria-labelledby="founders-heading">
       <div className="mx-auto max-w-7xl">
-        <div className="text-center mb-12">
-          <h2 id="trust-heading" className="sr-only">Por que confiar na GaragemOS</h2>
-          <span className="text-xs font-semibold uppercase tracking-wider text-accent mb-3 block">Confiado por oficinas em todo o Brasil</span>
-          <h2 className="text-3xl md:text-4xl font-bold text-text mb-4">
-            Mais de 45 oficinas confiam no GaragemOS
-          </h2>
-          <p className="text-lg text-text-muted max-w-xl mx-auto">
-            Resultados reais, oficinas reais. Veja por que donos de oficina escolhem a gente.
+        <div className="bg-surface border border-[#ffffff]/10 rounded-2xl p-8 md:p-12">
+          <div className="text-center mb-12">
+            <span className="text-xs font-semibold uppercase tracking-wider text-accent mb-3 block">
+              Lançamento
+            </span>
+            <h2 className="text-3xl md:text-4xl font-bold text-text mb-4" id="founders-heading">
+              Oficinas fundadoras — seja uma das primeiras
+            </h2>
+            <p className="text-lg text-text-muted max-w-xl mx-auto">
+              Estamos abrindo as primeiras vagas para oficinas que querem ajudar a moldar o futuro do GaragemOS.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="flex items-start gap-4">
+              <span className="text-[#f59e0b]">✓</span>
+              <div>
+                <p className="font-semibold text-text">Trial de 14 dias grátis</p>
+                <p className="text-sm text-text-muted">Sem cartão de crédito, sem compromisso</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-4">
+              <span className="text-[#f59e0b]">✓</span>
+              <div>
+                <p className="font-semibold text-text">Cancelamento em 1 clique</p>
+                <p className="text-sm text-text-muted">Sem fidelidade, sem multa, sem burocracia</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-4">
+              <span className="text-[#f59e0b]">✓</span>
+              <div>
+                <p className="font-semibold text-text">Implantação acompanhada</p>
+                <p className="text-sm text-text-muted">Nosso time ajuda você a configurar sua oficina do zero</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/comecar?plan=growth">
+              <button className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-surface bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover px-8 py-4 text-lg shadow-lg shadow-accent/25 hover:shadow-accent/40">
+                Começar Growth 14 dias grátis
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </Link>
+            <Link href="/comecar?plan=essential">
+              <button className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:ring-offset-surface bg-surface text-text hover:bg-surface-muted px-8 py-4 text-lg border border-border">
+                Começar Essential 14 dias grátis
+              </button>
+            </Link>
+          </div>
+
+          <p className="mt-8 text-sm text-text-muted text-center">
+            14 dias grátis • Sem cartão • Cancelamento 1 clique • Implantação acompanhada
           </p>
         </div>
-
-        <PricingTrustSignals />
       </div>
     </section>
   );
@@ -242,7 +284,7 @@ export default function PricingPage() {
       <PricingSection />
       <ComparisonSection />
       <FAQSection />
-      <TrustSignalsSection />
+      <FoundersSection />
       <CTASection />
       <PricingFooter />
     </main>

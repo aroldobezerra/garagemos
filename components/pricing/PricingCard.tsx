@@ -36,6 +36,7 @@ interface PricingPlan {
   ctaHref: string;
   ctaVariant?: "primary" | "secondary" | "outline";
   overagePrice?: number;
+  customPricing?: boolean;
 }
 
 const PLANS: PricingPlan[] = [
@@ -112,6 +113,7 @@ const PLANS: PricingPlan[] = [
     ctaText: "Falar com vendas",
     ctaHref: "/contato?plan=scale",
     ctaVariant: "outline",
+    customPricing: true,
   },
 ];
 
@@ -141,14 +143,15 @@ export function PricingCard({ plan }: { plan: PricingPlan }) {
     { label: `${plan.seats === "unlimited" ? "Ilimitados" : `${plan.seats} usuários`}`, included: true },
     { label: `${formatLimit(plan.osLimit)} OS/mês`, included: true },
     { label: `${formatLimit(plan.catalogLimit)} itens no catálogo`, included: true },
-    { label: "NF-e inclusa", included: plan.features.nfe, highlight: plan.features.nfe },
+    { label: plan.id === "essential" ? "NF-e como add-on de R$ 49/mês" : "NF-e inclusa", included: plan.features.nfe, highlight: plan.features.nfe },
     { label: "Código de barras", included: plan.features.barcode },
     { label: "Relatórios avançados + DRE", included: plan.features.advancedReports },
-    { label: "API + Webhooks", included: plan.features.api },
-    { label: "SSO/SAML", included: plan.features.sso },
-    { label: "Multi-filial nativo", included: plan.features.multifilial },
-    { label: "Suporte WhatsApp prioritário", included: plan.features.whatsappSupport },
-    { label: "App mobile nativo", included: plan.features.mobileApp },
+    ...(plan.id !== "essential" && plan.id !== "growth" ? [
+      { label: "API + Webhooks", included: plan.features.api },
+      { label: "Multi-filial nativo", included: plan.features.multifilial },
+    ] : []),
+    { label: plan.id === "essential" ? "Suporte por e-mail/chat no app" : "Suporte WhatsApp prioritário", included: plan.features.whatsappSupport },
+    { label: plan.id === "essential" ? "App mobile em Q1 2027" : "App mobile nativo", included: plan.features.mobileApp },
   ];
 
   return (
@@ -175,7 +178,11 @@ export function PricingCard({ plan }: { plan: PricingPlan }) {
         <p className="text-sm text-text-muted mb-4">{plan.description}</p>
 
         <div className="flex items-baseline gap-2 mb-2">
-          <span className="text-4xl font-bold text-text">{formatPrice(price)}</span>
+          {plan.customPricing ? (
+            <span className="text-4xl font-bold text-text">Sob consulta</span>
+          ) : (
+            <span className="text-4xl font-bold text-text">{formatPrice(price)}</span>
+          )}
           <span className="text-text-muted">{period === "monthly" ? "/mês" : "/ano"}</span>
         </div>
 

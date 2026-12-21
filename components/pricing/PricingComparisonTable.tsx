@@ -46,8 +46,9 @@ const COMPARISON_DATA: ComparisonRow[] = [
 
   // Suporte e Mobile
   { feature: "Suporte e Mobile", category: true } as unknown as ComparisonRow,
+  { feature: "Suporte por e-mail/chat no app", essential: true, growth: true, scale: true },
   { feature: "Suporte WhatsApp prioritário", essential: false, growth: true, scale: true },
-  { feature: "App mobile nativo", essential: "q1-2027", growth: true, scale: true },
+  { feature: "App mobile em Q1 2027", essential: "q1-2027", growth: true, scale: true },
   { feature: "SLA + Suporte dedicado", essential: false, growth: false, scale: true },
 ];
 
@@ -91,7 +92,7 @@ export function PricingComparisonTable() {
             <th className="text-center p-4 font-semibold text-text">
               <span className="inline-flex items-center gap-1">
                 Scale
-                <span className="text-xs text-text-muted">Sob consulta</span>
+                <span className="text-xs text-text-muted">R$ 999/mês</span>
               </span>
             </th>
           </tr>
