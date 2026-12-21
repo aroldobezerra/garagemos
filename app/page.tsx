@@ -78,7 +78,7 @@ function Header() {
     { href: "#jornada", label: "Jornada" },
     { href: "#modulos", label: "Módulos" },
     { href: "#precos", label: "Preços" },
-    { href: "#ajuda", label: "Ajuda" },
+    { href: "/ajuda", label: "Ajuda" },
   ];
 
   return (
@@ -707,15 +707,15 @@ function Footer() {
             <ul className="space-y-3 text-sm text-slate-300">
               <li className="flex items-center gap-2">
                 <Mail className={`w-4 h-4 text-slate-300`} />
-                <span className={TEXT_MUTED}>ajuda@garagemos.com</span>
+                <a href="mailto:aroldo.brodrigues@gmail.com" className="hover:text-amber-500 transition-colors">aroldo.brodrigues@gmail.com</a>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className={`w-4 h-4 text-slate-300`} />
-                <span className={TEXT_MUTED}>+55 (11) 3000-0000</span>
+                <a href="tel:+5585920144923" className="hover:text-amber-500 transition-colors">+55 (85) 92014-4923</a>
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className={`w-4 h-4 text-slate-300`} />
-                <span className={TEXT_MUTED}>São Paulo, SP - Brasil</span>
+                <span className={TEXT_MUTED}>Caucaia, CE - Brasil</span>
               </li>
             </ul>
           </div>
@@ -725,10 +725,12 @@ function Footer() {
           <p className={`text-xs text-slate-300`}>
             © 2026 GaragemOS. Todos os direitos reservados.
           </p>
-          <div className="flex gap-4 text-xs text-slate-300">
-            <a href="#" className="hover:text-amber-500 transition-colors">Termos de uso</a>
+          <div className="flex flex-wrap gap-4 text-xs text-slate-300">
+            <Link href="/termos" className="hover:text-amber-500 transition-colors">Termos de uso</Link>
             <span className="text-[#64748b]">|</span>
-            <a href="#" className="hover:text-amber-500 transition-colors">Política de privacidade</a>
+            <Link href="/privacidade" className="hover:text-amber-500 transition-colors">Política de privacidade</Link>
+            <span className="text-[#64748b]">|</span>
+            <Link href="/privacidade#lgpd" className="hover:text-amber-500 transition-colors">LGPD</Link>
           </div>
         </div>
       </div>

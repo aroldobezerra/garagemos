@@ -19,7 +19,7 @@ const NAV_LINKS = [
   { href: "/#jornada", label: "Jornada" },
   { href: "/#modulos", label: "Módulos" },
   { href: "#precos", label: "Preços" },
-  { href: "/#ajuda", label: "Ajuda" },
+  { href: "/ajuda", label: "Ajuda" },
 ];
 
 function Header() {

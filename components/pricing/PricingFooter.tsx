@@ -51,19 +51,19 @@ export function PricingFooter() {
             <h4 className="text-sm font-bold text-text mb-6 uppercase tracking-tighter">Suporte</h4>
             <ul className="space-y-3 text-sm text-text-muted">
               <li>
-                <Link href="#" className="hover:text-accent transition-colors flex items-center gap-2">
-                  <Mail className="w-4 h-4" /> ajuda@garagemos.com
-                </Link>
+                <a href="mailto:aroldo.brodrigues@gmail.com" className="hover:text-accent transition-colors flex items-center gap-2">
+                  <Mail className="w-4 h-4" /> aroldo.brodrigues@gmail.com
+                </a>
               </li>
               <li>
-                <Link href="#" className="hover:text-accent transition-colors flex items-center gap-2">
-                  <Phone className="w-4 h-4" /> +55 (11) 3000-0000
-                </Link>
+                <a href="tel:+5585920144923" className="hover:text-accent transition-colors flex items-center gap-2">
+                  <Phone className="w-4 h-4" /> +55 (85) 92014-4923
+                </a>
               </li>
               <li>
-                <Link href="#" className="hover:text-accent transition-colors flex items-center gap-2">
-                  <MapPin className="w-4 h-4" /> São Paulo, SP - Brasil
-                </Link>
+                <span className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4" /> Caucaia, CE - Brasil
+                </span>
               </li>
             </ul>
           </div>
@@ -73,10 +73,12 @@ export function PricingFooter() {
           <p className="text-xs text-text-muted">
             © 2026 GaragemOS. Todos os direitos reservados.
           </p>
-          <div className="flex gap-4 text-xs text-text-muted">
-            <Link href="#" className="hover:text-accent transition-colors">Termos de uso</Link>
+          <div className="flex flex-wrap gap-4 text-xs text-text-muted">
+            <Link href="/termos" className="hover:text-accent transition-colors">Termos de uso</Link>
             <span className="text-text-subtle">|</span>
-            <Link href="#" className="hover:text-accent transition-colors">Política de privacidade</Link>
+            <Link href="/privacidade" className="hover:text-accent transition-colors">Política de privacidade</Link>
+            <span className="text-text-subtle">|</span>
+            <Link href="/privacidade#lgpd" className="hover:text-accent transition-colors">LGPD</Link>
           </div>
         </div>
       </div>
