@@ -111,9 +111,9 @@ const PLANS: PricingPlan[] = [
     },
     recommended: false,
     ctaText: "Falar com vendas",
-    ctaHref: "/contato?plan=scale",
+    ctaHref: "https://wa.me/5585920144923?text=Ol%C3%A1!%20Quero%20conhecer%20o%20plano%20Scale%20do%20GaragemOS.",
     ctaVariant: "outline",
-    customPricing: true,
+    customPricing: false,
   },
 ];
 

@@ -166,7 +166,7 @@ function FAQSection() {
             Ainda com dúvidas?
           </h2>
           <p className="text-lg text-text-muted max-w-xl mx-auto">
-            Selecione uma pergunta abaixo. Se não encontrar sua resposta, <Link href="/contato" className="text-accent hover:underline font-medium">fale com a gente</Link>.
+            Selecione uma pergunta abaixo. Se não encontrar sua resposta, <a href="https://wa.me/5585920144923?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20os%20planos%20do%20GaragemOS." target="_blank" rel="noopener noreferrer" className="text-accent hover:underline font-medium">fale com a gente</a>.
           </p>
         </div>
 

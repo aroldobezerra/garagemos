@@ -14,6 +14,9 @@ type Period = "monthly" | "annual";
 > 2. Copie o link de checkout (ex: https://pay.cakto.com.br/xxxxxx?sck=pagina-de-vendas)
 > 3. Cole na URL correspondente abaixo
 */
+const SCALE_WHATSAPP_URL =
+  "https://wa.me/5585920144923?text=Ol%C3%A1!%20Quero%20conhecer%20o%20plano%20Scale%20do%20GaragemOS.";
+
 const CAKTO_URLS: Record<PlanId, { monthly: string; annual: string }> = {
   essential: {
     monthly: "https://pay.cakto.com.br/jw7ioo4_1475569?sck=pagina-de-vendas",
@@ -24,8 +27,8 @@ const CAKTO_URLS: Record<PlanId, { monthly: string; annual: string }> = {
     annual: "https://pay.cakto.com.br/3asn4j9_1476882?sck=pagina-de-vendas",
   },
   scale: {
-    monthly: "/contato?plan=scale",
-    annual: "/contato?plan=scale",
+    monthly: SCALE_WHATSAPP_URL,
+    annual: SCALE_WHATSAPP_URL,
   },
 };
 
@@ -35,13 +38,13 @@ const CAKTO_URLS: Record<PlanId, { monthly: string; annual: string }> = {
  */
 export function getCaktoCheckoutUrl(planId: PlanId, period: "monthly" | "annual"): string {
   const urls = CAKTO_URLS[planId];
-  if (!urls) return getSiteUrl() + "/contato?plan=scale";
+  if (!urls) return SCALE_WHATSAPP_URL;
 
   const baseUrl = period === "monthly" ? urls.monthly : urls.annual;
 
-  // Para o plano Scale, retorna URL relativa (não é URL do Cakto)
+  // Para o plano Scale, direciona para o WhatsApp comercial
   if (planId === "scale") {
-    return `${getSiteUrl()}/contato?plan=scale&utm_source=pricing_page&utm_medium=checkout_button&utm_campaign=garagemos_scale_${period}&plan=scale&period=${period}`;
+    return SCALE_WHATSAPP_URL;
   }
 
   // Para planos Cakto, adiciona parâmetros UTM

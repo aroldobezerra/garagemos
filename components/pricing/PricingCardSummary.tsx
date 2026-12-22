@@ -54,7 +54,7 @@ const PLANS_SUMMARY = [
     osLimit: "unlimited",
     recommended: false,
     ctaText: "Falar com vendas",
-    ctaHref: "/contato?plan=scale",
+    ctaHref: "https://wa.me/5585920144923?text=Ol%C3%A1!%20Quero%20conhecer%20o%20plano%20Scale%20do%20GaragemOS.",
     features: ["Usuarios ilimitados", "Multi-filial", "API", "SSO", "SLA"],
   },
 ];
